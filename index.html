@@ -3,134 +3,242 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#f6f7f5">
-  <meta name="description" content="SuitBid — an AI assistant that screens Dutch and English public tenders and supports evidence-based bid/no-bid decisions.">
-  <meta property="og:title" content="SuitBid — 02one.work">
-  <meta property="og:description" content="AI-assisted tender screening, requirement extraction and evidence-linked bid/no-bid memos, with human approval at the centre.">
+  <meta name="theme-color" content="#101a22">
+  <meta name="description" content="Arthur Maarschalkerweerd — Applied AI developer building practical AI systems, intelligent workflows, data products and optimization tools.">
+  <meta property="og:title" content="Arthur Maarschalkerweerd — Applied AI & Software">
+  <meta property="og:description" content="I build useful AI systems for real-world workflows. Explore applied AI, software, data and optimization projects.">
   <meta property="og:type" content="website">
-  <title>SuitBid — 02one.work</title>
+  <meta property="og:url" content="https://02one.work/">
+  <title>Arthur Maarschalkerweerd — Applied AI & Software</title>
   <style>
     :root {
-      color-scheme: light;
-      --paper: #f6f7f5;
-      --ink: #172b4d;
-      --muted: #657187;
-      --line: #dce1e7;
-      --white: #fff;
-      --sans: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      color-scheme: dark;
+      --bg:#101a22; --panel:#172630; --panel2:#1d303b; --ink:#edf2ed;
+      --muted:#a2b1b2; --line:rgba(222,235,230,.14); --accent:#b6ed79;
+      --accent2:#d5f4b4; --mono:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;
+      --sans:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
     }
-    * { box-sizing: border-box; }
-    html { min-height: 100%; }
-    body {
-      min-height: 100vh; min-height: 100svh; margin: 0;
-      background: var(--paper); color: var(--ink);
-      font-family: var(--sans); -webkit-font-smoothing: antialiased;
-      text-rendering: optimizeLegibility;
+    *{box-sizing:border-box}
+    html{scroll-behavior:smooth;scroll-padding-top:90px}
+    body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased}
+    a{color:inherit}
+    .wrap{width:min(1120px,calc(100% - 56px));margin:auto}
+    .nav{height:78px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line)}
+    .logo{text-decoration:none;display:flex;align-items:center;gap:11px;font-weight:750;letter-spacing:-.05em}
+    .mark{display:grid;place-items:center;width:34px;height:34px;background:var(--accent);color:#142018;border-radius:8px;font:700 11px var(--mono);letter-spacing:-.1em}
+    .logo small{font-weight:500;color:var(--muted)}
+    .navlinks{display:flex;gap:27px;align-items:center}
+    .navlinks a{font-size:12px;color:var(--muted);text-decoration:none}
+    .navlinks a:hover,.textlink:hover{color:var(--accent)}
+    .availability{font:10px var(--mono);color:var(--accent);letter-spacing:.07em;text-transform:uppercase}
+    .hero{padding:clamp(90px,13vw,160px) 0 105px;display:grid;grid-template-columns:1fr 250px;gap:50px;align-items:end}
+    .eyebrow,.section-label{font:10px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+    .eyebrow{display:flex;align-items:center;gap:10px}
+    .eyebrow:before{content:"";width:7px;height:7px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 5px rgba(182,237,121,.1)}
+    h1{font-size:clamp(58px,9vw,112px);line-height:.96;letter-spacing:-.085em;font-weight:650;margin:29px 0 26px;max-width:850px}
+    h1 span{color:var(--accent)}
+    .lead{max-width:690px;color:#c1ceca;font-size:clamp(18px,2.1vw,23px);line-height:1.55;letter-spacing:-.03em;margin:0}
+    .hero-side{border-left:1px solid var(--line);padding:4px 0 4px 22px;color:var(--muted);font-size:12px;line-height:1.8}
+    .hero-side strong{display:block;color:var(--ink);font-size:13px;font-weight:600;margin-bottom:5px}
+    .actions{display:flex;flex-wrap:wrap;gap:11px;margin-top:35px}
+    .btn{min-height:48px;display:inline-flex;align-items:center;gap:30px;padding:0 16px;border:1px solid var(--line);border-radius:5px;text-decoration:none;font-size:12px;font-weight:650;transition:.18s}
+    .btn.primary{background:var(--accent);color:#142018;border-color:var(--accent)}
+    .btn.primary:hover{background:var(--accent2)}
+    .btn.secondary:hover{border-color:var(--accent);color:var(--accent)}
+    .arrow{font-size:15px}
+    section{padding:83px 0;border-top:1px solid var(--line)}
+    .section-head{display:flex;justify-content:space-between;align-items:end;gap:24px;margin-bottom:34px}
+    h2{font-size:clamp(30px,4.4vw,47px);letter-spacing:-.065em;line-height:1.05;font-weight:620;margin:12px 0 0}
+    .section-intro{max-width:430px;color:var(--muted);font-size:13px;line-height:1.7;margin:0}
+    .projects{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+    .project{min-height:285px;padding:25px;background:var(--panel);border:1px solid var(--line);border-radius:8px;display:flex;flex-direction:column}
+    .project.featured{background:linear-gradient(145deg,#203b36,#182a31 72%);border-color:rgba(182,237,121,.35)}
+    .project-top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+    .project-index{font:10px var(--mono);color:var(--muted)}
+    .tag{font:9px var(--mono);letter-spacing:.07em;text-transform:uppercase;color:var(--accent);border:1px solid rgba(182,237,121,.35);padding:6px 8px;border-radius:3px}
+    h3{font-size:23px;letter-spacing:-.05em;margin:26px 0 10px;font-weight:620}
+    .project p{font-size:13px;line-height:1.7;color:#b5c3c0;margin:0;max-width:560px}
+    .stack{margin-top:auto;padding-top:22px;display:flex;flex-wrap:wrap;gap:7px}
+    .stack span{font:10px var(--mono);color:#aab9b5;background:rgba(255,255,255,.045);padding:6px 8px;border-radius:3px}
+    .project-link{display:inline-flex;gap:9px;align-items:center;margin-top:20px;text-decoration:none;font-size:12px;font-weight:650;color:var(--accent);width:fit-content}
+    .project-link:hover{text-decoration:underline}
+    .about-grid{display:grid;grid-template-columns:1fr 1fr;gap:70px}
+    .about-copy{font-size:15px;line-height:1.85;color:#c1ceca}
+    .about-copy p{margin:0 0 17px}
+    .facts{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+    .fact{border-top:1px solid var(--line);padding-top:13px}
+    .fact span{display:block;color:var(--muted);font:10px var(--mono);text-transform:uppercase;letter-spacing:.09em;margin-bottom:8px}
+    .fact strong{font-size:13px;font-weight:550;line-height:1.6}
+    .skills{display:grid;grid-template-columns:repeat(4,1fr);gap:22px}
+    .skill{border-top:1px solid var(--line);padding-top:14px}
+    .skill h3{font:10px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--accent);margin:0 0 14px}
+    .skill p{color:#bdc9c5;font-size:12px;line-height:1.9;margin:0}
+    .timeline{display:grid;grid-template-columns:1fr 1fr;gap:40px}
+    .timeline-item{padding:0 0 24px 18px;border-left:1px solid var(--line);position:relative}
+    .timeline-item:before{content:"";position:absolute;left:-4px;top:3px;width:7px;height:7px;background:var(--accent);border-radius:50%}
+    .timeline-item small{font:10px var(--mono);color:var(--accent);letter-spacing:.07em}
+    .timeline-item h3{font-size:16px;margin:9px 0 6px}
+    .timeline-item p{font-size:12px;color:var(--muted);line-height:1.7;margin:0}
+    .contact{display:flex;justify-content:space-between;align-items:end;gap:30px;padding-bottom:100px}
+    .contact h2{max-width:620px}
+    .contact-links{display:flex;flex-wrap:wrap;gap:17px}
+    .textlink{font-size:12px;text-decoration:none;color:var(--ink);border-bottom:1px solid var(--line);padding-bottom:6px}
+    footer{border-top:1px solid var(--line);padding:22px 0 30px;display:flex;justify-content:space-between;gap:20px;color:var(--muted);font:10px var(--mono);letter-spacing:.04em}
+    @media(max-width:760px){
+      .wrap{width:calc(100% - 38px)}.nav{height:68px}.navlinks{gap:14px}.navlinks a{font-size:10px}.availability{display:none}
+      .hero{grid-template-columns:1fr;gap:34px;padding:90px 0 78px}.hero-side{max-width:390px}
+      section{padding:65px 0}.section-head{display:block}.section-intro{margin-top:16px}
+      .projects{grid-template-columns:1fr}.project{min-height:260px}
+      .about-grid,.timeline{grid-template-columns:1fr;gap:28px}.skills{grid-template-columns:1fr 1fr;gap:26px}
+      .contact{display:block}.contact-links{margin-top:30px}
     }
-    a { color: inherit; }
-    .page {
-      width: min(1120px, calc(100% - 64px)); min-height: 100vh; min-height: 100svh;
-      margin: 0 auto; display: flex; flex-direction: column;
-    }
-    .topbar {
-      min-height: 82px; display: flex; align-items: center; justify-content: space-between;
-      border-bottom: 1px solid var(--line);
-    }
-    .brand {
-      display: inline-flex; align-items: center; gap: 11px; text-decoration: none;
-      font-size: 15px; font-weight: 720; letter-spacing: -.045em;
-    }
-    .brand-mark {
-      width: 30px; height: 30px; display: grid; place-items: center; border-radius: 7px;
-      background: var(--ink); color: var(--white); font: 10px var(--mono); letter-spacing: -.08em;
-    }
-    .brand-domain { color: var(--muted); font-weight: 500; }
-    .top-meta, .eyebrow, .footer {
-      font-family: var(--mono); font-size: 10px; letter-spacing: .075em; text-transform: uppercase;
-    }
-    .top-meta { color: var(--muted); }
-    main {
-      flex: 1; display: flex; flex-direction: column; justify-content: center;
-      padding: clamp(72px, 13vh, 142px) 0 clamp(80px, 14vh, 150px);
-    }
-    .eyebrow { display: flex; align-items: center; gap: 11px; color: var(--muted); }
-    .eyebrow::before {
-      content: ""; width: 7px; height: 7px; border-radius: 50%; background: #36845f;
-      box-shadow: 0 0 0 4px rgba(54,132,95,.12);
-    }
-    h1 {
-      max-width: 900px; margin: 34px 0 24px; font-size: clamp(56px, 10.5vw, 124px);
-      line-height: .96; letter-spacing: -.085em; font-weight: 650;
-    }
-    .description {
-      max-width: 680px; margin: 0; color: #43516a; font-size: clamp(18px, 2.5vw, 25px);
-      line-height: 1.55; letter-spacing: -.035em;
-    }
-    .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 48px; }
-    .button {
-      min-height: 54px; display: inline-flex; align-items: center; justify-content: space-between;
-      gap: 44px; padding: 0 19px; border: 1px solid var(--ink); border-radius: 4px;
-      font-size: 13px; line-height: 1; font-weight: 650; text-decoration: none;
-      transition: background-color .16s ease, color .16s ease, border-color .16s ease;
-    }
-    .button-primary { background: var(--ink); color: var(--white); }
-    .button-primary:hover { background: #263d63; border-color: #263d63; }
-    .button-secondary { background: transparent; color: var(--ink); }
-    .button-secondary:hover { background: var(--white); }
-    .button:focus-visible, .brand:focus-visible { outline: 3px solid #4779bb; outline-offset: 4px; }
-    .project-note {
-      width: fit-content; margin-top: 72px; padding-top: 15px; border-top: 1px solid var(--line);
-      color: var(--muted); font-size: 12px; line-height: 1.6;
-    }
-    .footer {
-      min-height: 68px; display: flex; align-items: center; justify-content: space-between;
-      gap: 20px; border-top: 1px solid var(--line); color: var(--muted);
-    }
-    @media (max-width: 600px) {
-      .page { width: calc(100% - 40px); }
-      .topbar { min-height: 68px; }
-      .top-meta { font-size: 8px; text-align: right; }
-      main { padding: 94px 0 100px; }
-      h1 { margin-top: 30px; font-size: clamp(54px, 14vw, 82px); }
-      .description { font-size: 18px; }
-      .actions { margin-top: 36px; }
-      .button { width: 100%; }
-      .project-note { margin-top: 58px; }
-      .footer { min-height: 76px; font-size: 8px; }
-    }
-    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; } }
+    @media(max-width:430px){.navlinks a:nth-child(2){display:none}h1{font-size:58px}.skills{grid-template-columns:1fr 1fr}.btn{gap:18px}}
+    @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*:before,*:after{transition:none!important}}
   </style>
 </head>
 <body>
-  <div class="page">
-    <header class="topbar">
-      <a class="brand" href="https://02one.work/" aria-label="02one.work home">
-        <span class="brand-mark" aria-hidden="true">02</span>
-        <span>one<span class="brand-domain">.work</span></span>
-      </a>
-      <span class="top-meta">Applied AI engineering · Project 001</span>
+  <div class="wrap">
+    <header class="nav">
+      <a class="logo" href="#top" aria-label="02one.work home"><span class="mark">02</span><span>02one<small>.work</small></span></a>
+      <nav class="navlinks" aria-label="Main navigation">
+        <a href="#work">Work</a><a href="#about">About</a><a href="#background">Background</a><a href="#contact">Contact</a>
+      </nav>
+      <span class="availability">Maastricht · Netherlands</span>
     </header>
-    <main>
-      <div class="eyebrow">Applied AI product · Public procurement</div>
-      <h1>SuitBid</h1>
-      <p class="description">
-        SuitBid is an AI-powered tender intelligence assistant that screens Dutch and English public tenders, extracts requirements and prepares evidence-linked bid/no-bid memos for human review.
-      </p>
-      <div class="actions" aria-label="Project links">
-        <a class="button button-primary" href="https://tenders.02one.work/" target="_blank" rel="noopener noreferrer">
-          <span>Open live demo</span><span aria-hidden="true">↗</span>
-        </a>
-        <a class="button button-secondary" href="https://github.com/AlteaMaastricht/tender-copilot" target="_blank" rel="noopener noreferrer">
-          <span>View source on GitHub</span><span aria-hidden="true">↗</span>
-        </a>
+
+    <main id="top" class="hero">
+      <div>
+        <div class="eyebrow">Applied AI · Software · Analytics</div>
+        <h1>I build useful<br><span>AI systems.</span></h1>
+        <p class="lead">I turn complex workflows and data into practical software — from AI agents and document intelligence to machine learning and optimization.</p>
+        <div class="actions">
+          <a class="btn primary" href="#work">Explore selected work <span class="arrow">↓</span></a>
+          <a class="btn secondary" href="mailto:arthur.altea@gmail.com">Get in touch <span class="arrow">↗</span></a>
+        </div>
       </div>
-      <p class="project-note">Built around one principle: AI recommends. A person decides.</p>
+      <aside class="hero-side">
+        <strong>Arthur Maarschalkerweerd</strong>
+        Business Analytics · Maastricht University<br>
+        Building at the intersection of applied AI, software and business problems.<br><br>
+        Dutch · English · Spanish
+      </aside>
     </main>
-    <footer class="footer">
-      <span>02one.work</span>
-      <span>From zero to one · 2026</span>
-    </footer>
+
+    <section id="work">
+      <div class="section-head">
+        <div><div class="section-label">01 / Selected work</div><h2>Projects built to solve problems.</h2></div>
+        <p class="section-intro">A selection of independent and academic work. I value clear problem definitions, measurable behaviour, transparent limitations and software that can be tested.</p>
+      </div>
+      <div class="projects">
+        <article class="project featured">
+          <div class="project-top"><span class="project-index">PROJECT 001</span><span class="tag">Applied AI · Agentic workflow</span></div>
+          <h3>SuitBid</h3>
+          <p>An AI tender-intelligence assistant. It screens Dutch and English public tenders, extracts requirements, matches evidence and drafts cited bid/no-bid memos for human review. Built with a controlled agent loop, typed outputs and code-verified citations. Current portfolio prototype; evaluation identifies quality gaps still being worked on.</p>
+          <div class="stack"><span>Python</span><span>LLM agents</span><span>FastAPI</span><span>Streamlit</span><span>Evaluation</span></div>
+          <a class="project-link" href="https://tenders.02one.work/" target="_blank" rel="noopener noreferrer">Explore SuitBid demo ↗</a>
+          <a class="project-link" href="https://github.com/AlteaMaastricht/tender-copilot" target="_blank" rel="noopener noreferrer">Source code ↗</a>
+        </article>
+        <article class="project">
+          <div class="project-top"><span class="project-index">PROJECT 002</span><span class="tag">Optimization · C++</span></div>
+          <h3>Consultancy Routing Optimizer</h3>
+          <p>A multithreaded C++17 simulated-annealing solver that assigns and routes consultants across candidate orders, balancing revenue and labour cost. Includes feasibility validation, a synthetic instance generator and automated tests.</p>
+          <div class="stack"><span>C++17</span><span>Simulated annealing</span><span>Optimization</span><span>Python</span></div>
+          <a class="project-link" href="https://github.com/AlteaMaastricht/consultancy-routing-optimizer" target="_blank" rel="noopener noreferrer">Explore repository ↗</a>
+        </article>
+        <article class="project">
+          <div class="project-top"><span class="project-index">PROJECT 003</span><span class="tag">ML · API engineering</span></div>
+          <h3>Market Anomaly Detector</h3>
+          <p>A FastAPI service that flags unusual daily market behaviour using engineered time-series features and an Isolation Forest / Elliptic Envelope ensemble. Includes REST and WebSocket interfaces, SQLite storage and an offline synthetic-data demo. Real-market performance has not been established.</p>
+          <div class="stack"><span>Python</span><span>scikit-learn</span><span>FastAPI</span><span>WebSockets</span><span>SQLite</span></div>
+          <a class="project-link" href="https://github.com/AlteaMaastricht/market-anomaly-detector" target="_blank" rel="noopener noreferrer">Explore repository ↗</a>
+        </article>
+        <article class="project">
+          <div class="project-top"><span class="project-index">PROJECT 004</span><span class="tag">Research · Explainable AI</span></div>
+          <h3>Asymmetric Feature Interactions</h3>
+          <p>Bachelor thesis research into directional feature interactions in neural networks. Compared gradient-based interaction measures, causal-graph approaches and DAG-ordered Shapley methods on synthetic data, with an emphasis on methodological limitations and evaluation design.</p>
+          <div class="stack"><span>PyTorch</span><span>SHAP</span><span>NOTEARS</span><span>PCMCI</span><span>XAI</span></div>
+          <a class="project-link" href="https://github.com/AlteaMaastricht/asymmetric-feature-interactions" target="_blank" rel="noopener noreferrer">Explore repository ↗</a>
+        </article>
+        <article class="project">
+          <div class="project-top"><span class="project-index">PROJECT 005</span><span class="tag">AI · Search algorithms</span></div>
+          <h3>Catchup Game-Playing Engine</h3>
+          <p>A C++ game-playing engine using negamax alpha-beta search, iterative deepening, transposition tables and move-ordering heuristics, exposed through a Python interface and supported by tests and benchmarks.</p>
+          <div class="stack"><span>C++17</span><span>Alpha-beta</span><span>Search</span><span>Python</span></div>
+          <a class="project-link" href="https://github.com/AlteaMaastricht/catchup-ai-engine" target="_blank" rel="noopener noreferrer">Explore repository ↗</a>
+        </article>
+        <article class="project">
+          <div class="project-top"><span class="project-index">PROJECT 006</span><span class="tag">Operations research · Networks</span></div>
+          <h3>Last-Mile Delivery Network</h3>
+          <p>A consulting case redesigning a parcel-delivery network in Maastricht. Modelled walking distances and travel times, optimized service-point and parcel-locker locations, and evaluated scenarios using network analysis and mathematical optimization.</p>
+          <div class="stack"><span>Python</span><span>NetworkX</span><span>Gurobi</span><span>OR-Tools</span><span>GIS</span></div>
+          <a class="project-link" href="https://github.com/AlteaMaastricht/maastricht-service-point-optimization" target="_blank" rel="noopener noreferrer">Explore repository ↗</a>
+        </article>
+      </div>
+    </section>
+
+    <section id="about">
+      <div class="section-head">
+        <div><div class="section-label">02 / About</div><h2>Analytical thinking.<br>Practical building.</h2></div>
+      </div>
+      <div class="about-grid">
+        <div class="about-copy">
+          <p>My background is in Business Analytics, with a growing focus on applied AI and software engineering. I enjoy taking an ambiguous business or operational problem, understanding the data and constraints, and turning it into something that works.</p>
+          <p>My projects span LLM-powered workflows, machine learning, explainability, search algorithms and operations research. I care about more than a convincing demo: I try to make assumptions explicit, validate outputs and understand where a system fails.</p>
+          <p>I bring a business-oriented perspective alongside hands-on development — useful when a solution has to make sense to both the people using it and the people building it.</p>
+        </div>
+        <div class="facts">
+          <div class="fact"><span>Focus</span><strong>Applied AI · Agentic systems · ML applications</strong></div>
+          <div class="fact"><span>Approach</span><strong>Prototype, test, evaluate, improve</strong></div>
+          <div class="fact"><span>Based in</span><strong>Maastricht, the Netherlands</strong></div>
+          <div class="fact"><span>Languages</span><strong>Spanish (native), Dutch and English (fluent)</strong></div>
+          <div class="fact"><span>Interests</span><strong>AI products, workflow automation, decision support</strong></div>
+          <div class="fact"><span>GitHub</span><strong><a class="textlink" href="https://github.com/AlteaMaastricht" target="_blank" rel="noopener noreferrer">AlteaMaastricht ↗</a></strong></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="capabilities">
+      <div class="section-head">
+        <div><div class="section-label">03 / Toolkit</div><h2>What I work with.</h2></div>
+        <p class="section-intro">A practical toolkit built through coursework, research and independent projects. The emphasis is on applying the right method to the problem.</p>
+      </div>
+      <div class="skills">
+        <div class="skill"><h3>AI & machine learning</h3><p>LLM applications and agent workflows<br>PyTorch · scikit-learn<br>Transformers · NLP<br>SHAP · Explainable AI</p></div>
+        <div class="skill"><h3>Software & APIs</h3><p>Python · C++ · Java<br>FastAPI · Flask<br>REST · WebSockets<br>Git · Docker · pytest</p></div>
+        <div class="skill"><h3>Data & analytics</h3><p>SQL · MySQL · SQLite<br>pandas · NumPy · SciPy<br>R · statsmodels<br>Power BI · Tableau</p></div>
+        <div class="skill"><h3>Optimization & systems</h3><p>Gurobi · OR-Tools · PuLP<br>NetworkX · graph algorithms<br>MILP · simulated annealing<br>Operations research</p></div>
+      </div>
+    </section>
+
+    <section id="background">
+      <div class="section-head">
+        <div><div class="section-label">04 / Background</div><h2>Education & experience.</h2></div>
+      </div>
+      <div class="timeline">
+        <div>
+          <div class="timeline-item"><small>2023 — 2026 · NETHERLANDS</small><h3>BSc Business Analytics</h3><p>Maastricht University. Focus on machine learning, deep learning, statistics, network science, modelling and optimization. Bachelor thesis on asymmetric feature interactions in neural networks.</p></div>
+          <div class="timeline-item"><small>2019 — 2021 · NETHERLANDS</small><h3>Economics & Business Economics</h3><p>First-year studies at Maastricht University, including economics, finance and accounting.</p></div>
+          <div class="timeline-item"><small>2017 — 2019 · SPAIN</small><h3>Associate Degree · Administration & Finance</h3><p>Studies in administration, finance, accounting and business operations; Erasmus+ programme in Turkey.</p></div>
+        </div>
+        <div>
+          <div class="timeline-item"><small>2021 — 2023 · ALTEA, SPAIN</small><h3>Holiday Rental Management</h3><p>Managed listings and guest bookings across five properties, serving approximately 550 guests per season. Coordinated maintenance and day-to-day operations.</p></div>
+          <div class="timeline-item"><small>2019 · SPAIN</small><h3>Administrative Intern · Gestoría Pérez del Albir</h3><p>Supported data entry, documentation, HR administration and accounting workflows.</p></div>
+          <div class="timeline-item"><small>2017 — 2019 · SPAIN</small><h3>Director Assistant · Decovelas</h3><p>Supported administration, stock records, purchasing, sales, marketing and recruitment.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="contact" class="contact">
+      <div><div class="section-label">05 / Contact</div><h2>Have a real problem worth building for?</h2><p class="section-intro">I’m interested in applied AI, agentic workflows and data-driven software that creates practical value.</p></div>
+      <div class="contact-links">
+        <a class="textlink" href="mailto:arthur.altea@gmail.com">Email ↗</a>
+        <a class="textlink" href="https://www.linkedin.com/in/arthur-maars/" target="_blank" rel="noopener noreferrer">LinkedIn ↗</a>
+        <a class="textlink" href="https://github.com/AlteaMaastricht" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+        <a class="textlink" href="https://tenders.02one.work/" target="_blank" rel="noopener noreferrer">SuitBid ↗</a>
+      </div>
+    </section>
+
+    <footer><span>© 2026 Arthur Maarschalkerweerd · 02one.work</span><span>From zero to one.</span></footer>
   </div>
 </body>
 </html>
