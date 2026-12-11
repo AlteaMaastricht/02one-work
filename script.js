@@ -205,10 +205,9 @@
     }
 
     if (window.matchMedia("(max-width: 720px)").matches) {
-      const rect = visual.getBoundingClientRect();
-      const start = window.innerHeight * 0.72;
-      const distance = rect.height + window.innerHeight * 0.44;
-      targetProgress = clamp((start - rect.top) / distance, 0, 1);
+      const rect = track.getBoundingClientRect();
+      const distance = Math.max(1, rect.height - window.innerHeight * 0.65);
+      targetProgress = clamp((window.innerHeight * 0.55 - rect.top) / distance, 0, 1);
     } else {
       const rect = track.getBoundingClientRect();
       const distance = Math.max(1, rect.height - window.innerHeight * 0.56);
