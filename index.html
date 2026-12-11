@@ -529,6 +529,187 @@
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { scroll-behavior: auto; animation: none; transition: none; }
     }
+
+    /* 02/ONE — scroll-led transformation */
+    .story-section {
+      --story-bg: #10130f;
+      --story-panel: #151a13;
+      --story-accent: #c8f169;
+      --story-ink: #f0f2e9;
+      --story-muted: #a4aa9a;
+      position: relative;
+      width: 100vw;
+      margin-inline: calc(50% - 50vw);
+      padding: clamp(70px, 8.5vw, 128px) var(--gutter);
+      overflow: clip;
+      border: 0;
+      background: var(--story-bg);
+      color: var(--story-ink);
+      isolation: isolate;
+    }
+    .story-section::before, .story-section::after { display: none; }
+    .story-shell { width: min(1456px, 100%); margin-inline: auto; }
+    .story-topline, .story-visual-header, .story-visual-footer, .story-step-meta, .story-step-index, .story-kicker, .story-visual-code, .story-outro-mark, .story-outro > a {
+      font: 500 10px/1.5 var(--mono);
+      letter-spacing: .09em;
+      text-transform: uppercase;
+    }
+    .story-topline {
+      display: flex;
+      justify-content: space-between;
+      gap: 20px;
+      padding-bottom: 15px;
+      border-bottom: 1px solid rgba(240,242,233,.2);
+      color: var(--story-muted);
+    }
+    .story-topline > span:last-child { color: var(--story-accent); }
+    .story-heading {
+      display: grid;
+      grid-template-columns: minmax(0, 1.2fr) minmax(240px, .8fr);
+      align-items: end;
+      gap: clamp(30px, 7vw, 112px);
+      padding-block: clamp(48px, 7vw, 98px) clamp(55px, 7vw, 100px);
+    }
+    .story-kicker { color: var(--story-accent); margin-bottom: 20px; }
+    .story-title {
+      max-width: 11ch;
+      font-size: clamp(48px, 7.1vw, 104px);
+      line-height: .94;
+      letter-spacing: -.085em;
+      font-weight: 600;
+      text-wrap: balance;
+    }
+    .story-title > span, .story-accent { color: var(--story-accent); }
+    .story-deck {
+      max-width: 39ch;
+      color: #b8beb0;
+      font-size: clamp(16px, 1.45vw, 20px);
+      line-height: 1.65;
+      letter-spacing: -.025em;
+      padding-bottom: 7px;
+    }
+    .story-track {
+      display: grid;
+      grid-template-columns: minmax(0, .78fr) minmax(0, 1.22fr);
+      align-items: start;
+      gap: clamp(32px, 6vw, 96px);
+    }
+    .story-steps { min-width: 0; }
+    .story-step {
+      position: relative;
+      display: flex;
+      min-height: clamp(350px, 55vh, 570px);
+      flex-direction: column;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 42px 12px 42px 26px;
+      border-top: 1px solid rgba(240,242,233,.17);
+      opacity: .4;
+      transform: translateX(0);
+      transition: opacity 450ms ease, transform 650ms cubic-bezier(.2,.7,.2,1);
+    }
+    .story-step.is-active { opacity: 1; transform: translateX(7px); }
+    .story-step-meta { display: flex; gap: 17px; color: var(--story-muted); }
+    .story-step-meta span:first-child { color: var(--story-accent); }
+    .story-step h3 {
+      margin: 28px 0 17px;
+      max-width: 12ch;
+      color: var(--story-ink);
+      font-size: clamp(35px, 4vw, 57px);
+      font-weight: 500;
+      line-height: .99;
+      letter-spacing: -.075em;
+      text-wrap: balance;
+    }
+    .story-step p {
+      max-width: 36ch;
+      color: #aeb5a5;
+      font-size: 15px;
+      line-height: 1.75;
+    }
+    .story-step-index { margin-top: 29px; color: #7e8874; }
+    .story-cta, .story-outro > a {
+      display: inline-flex;
+      align-items: center;
+      gap: 18px;
+      margin-top: 26px;
+      padding-bottom: 7px;
+      border-bottom: 1px solid rgba(200,241,105,.65);
+      color: var(--story-accent);
+    }
+    .story-cta:hover, .story-outro > a:hover { gap: 25px; }
+    .story-visual-column { min-width: 0; }
+    .story-visual-sticky {
+      position: sticky;
+      top: calc(var(--nav-height) + 22px);
+      padding: clamp(12px, 1.7vw, 22px);
+      border: 1px solid rgba(225,235,211,.2);
+      background: linear-gradient(145deg, rgba(200,241,105,.035), transparent 44%), var(--story-panel);
+      box-shadow: 0 28px 90px rgba(0,0,0,.24);
+    }
+    .story-visual-header, .story-visual-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      color: #8d9783;
+    }
+    .story-live { display: inline-flex; align-items: center; gap: 9px; color: var(--story-accent); }
+    .story-live-dot {
+      width: 6px; height: 6px; border-radius: 50%;
+      background: var(--story-accent);
+      box-shadow: 0 0 0 4px rgba(200,241,105,.12);
+    }
+    .story-visual-code { font-size: 9px; text-align: right; }
+    .story-diagram { display: block; width: 100%; height: auto; margin-block: 12px; overflow: visible; }
+    .story-svg-annotations { font: 500 14px/1 var(--mono); letter-spacing: .12em; }
+    .story-node { fill: var(--story-accent); opacity: .95; }
+    .story-node--core { fill: #f2f6e8; }
+    .story-visual-footer { padding-top: 12px; border-top: 1px solid rgba(225,235,211,.14); font-size: 9px; }
+    .story-progress-track { height: 2px; margin-top: 13px; overflow: hidden; background: rgba(200,241,105,.15); }
+    #story-progress-fill { display: block; width: 100%; height: 100%; background: var(--story-accent); transform: scaleX(0); transform-origin: left center; }
+    .story-outro {
+      display: grid;
+      grid-template-columns: .75fr 1.25fr auto;
+      align-items: center;
+      gap: 26px;
+      margin-top: clamp(50px, 8vw, 110px);
+      padding-top: 24px;
+      border-top: 1px solid rgba(240,242,233,.2);
+    }
+    .story-outro-mark { color: var(--story-ink); font-size: 17px; font-weight: 700; letter-spacing: -.07em; }
+    .story-outro-mark span { color: var(--story-accent); }
+    .story-outro p { color: #aeb5a5; font-size: clamp(18px, 2vw, 27px); line-height: 1.35; letter-spacing: -.04em; }
+    .story-outro p strong { color: var(--story-ink); font-weight: 500; }
+    .story-outro > a { margin: 0; white-space: nowrap; font-size: 9px; }
+    @media (max-width: 920px) {
+      .story-track { grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: 28px; }
+      .story-step { min-height: 48vh; padding-left: 12px; }
+      .story-visual-sticky { padding: 12px; }
+      .story-svg-annotations { font-size: 12px; }
+    }
+    @media (max-width: 720px) {
+      .story-section { padding-block: 64px 72px; }
+      .story-heading { grid-template-columns: 1fr; gap: 24px; padding-block: 48px 45px; }
+      .story-title { font-size: clamp(48px, 13vw, 76px); }
+      .story-deck { max-width: 48ch; font-size: 16px; }
+      .story-track { display: flex; flex-direction: column; gap: 32px; }
+      .story-visual-column { order: 0; width: 100%; }
+      .story-steps { order: 1; width: 100%; }
+      .story-visual-sticky { position: relative; top: auto; padding: 12px; }
+      .story-diagram { margin-block: 8px; }
+      .story-visual-header, .story-visual-footer { font-size: 8px; }
+      .story-svg-annotations { font-size: 14px; }
+      .story-step { min-height: 290px; padding: 36px 0; }
+      .story-step h3 { margin-top: 23px; font-size: clamp(37px, 9.5vw, 52px); }
+      .story-outro { grid-template-columns: 1fr auto; gap: 20px; }
+      .story-outro p { grid-column: 1 / -1; grid-row: 2; }
+      .story-outro > a { grid-column: 1 / -1; justify-self: start; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .story-step, .story-cta, .story-outro > a { transition: none; }
+    }
+
   </style>
 </head>
 <body>
@@ -536,7 +717,7 @@
     <div class="nav-inner wrap">
       <a class="logo" href="#top" aria-label="02one.work home"><span class="mark">02</span><span>one<small>.work</small></span></a>
       <nav class="navlinks" aria-label="Main navigation">
-        <a href="#work">Work</a><a href="#about">About</a><a href="#background">Background</a><a href="#contact">Contact</a>
+        <a href="#work">Work</a><a href="#process">02/ONE</a><a href="#about">About</a><a href="#contact">Contact</a>
       </nav>
     </div>
   </header>
@@ -615,6 +796,115 @@
         </div>
       </aside>
     </div>
+
+
+    <section id="process" class="story-section" aria-labelledby="story-title">
+      <div class="story-shell">
+        <div class="story-topline">
+          <span>02 / ONE — THE PRINCIPLE</span>
+          <span>SCROLL TO TRANSFORM <span aria-hidden="true">↓</span></span>
+        </div>
+
+        <div class="story-heading">
+          <div>
+            <p class="story-kicker">FROM A THOUGHT TO SOMETHING REAL</p>
+            <h2 class="story-title" id="story-title">An idea is only<br>the beginning<span>.</span></h2>
+          </div>
+          <p class="story-deck">The work is in what happens next. We break a problem into its essential parts, connect the signals and shape them into something that works.</p>
+        </div>
+
+        <div class="story-track" id="story-track">
+          <div class="story-steps" aria-label="The four stages of the 02/ONE process">
+            <article class="story-step is-active" data-story-step="0" aria-current="step">
+              <div class="story-step-meta"><span>01</span><span>THE ORIGIN</span></div>
+              <h3>One point.<br>Infinite potential.</h3>
+              <p>Every useful system starts with a clear question. One signal, one constraint, one opportunity worth understanding.</p>
+              <span class="story-step-index">01 — 04</span>
+            </article>
+            <article class="story-step" data-story-step="1">
+              <div class="story-step-meta"><span>02</span><span>DECONSTRUCT</span></div>
+              <h3>Break the shape.<br>Find the signal.</h3>
+              <p>Complexity becomes manageable when it is separated into smaller parts. We expose the components, assumptions and relationships.</p>
+              <span class="story-step-index">02 — 04</span>
+            </article>
+            <article class="story-step" data-story-step="2">
+              <div class="story-step-meta"><span>03</span><span>CONNECT</span></div>
+              <h3>Structure creates<br>intelligence.</h3>
+              <p>Individual parts become valuable when they work together. Data, tools and decisions connect into a coherent system.</p>
+              <span class="story-step-index">03 — 04</span>
+            </article>
+            <article class="story-step" data-story-step="3">
+              <div class="story-step-meta"><span>04</span><span>MAKE IT REAL</span></div>
+              <h3>From zero<br>to one<span class="story-accent">.</span></h3>
+              <p>The result is not just a concept or a convincing demo. It is a working product: tested, useful and ready to evolve.</p>
+              <a class="story-cta" href="#work">See what has been built <span aria-hidden="true">↗</span></a>
+              <span class="story-step-index">04 — 04</span>
+            </article>
+          </div>
+
+          <div class="story-visual-column">
+            <div class="story-visual-sticky">
+              <div class="story-visual-header">
+                <span class="story-live"><span class="story-live-dot"></span><span id="story-phase">01 / THE ORIGIN</span></span>
+                <span class="story-visual-code">SYSTEM STUDY&nbsp; — &nbsp;002</span>
+              </div>
+
+              <svg class="story-diagram" viewBox="0 0 1000 680" role="img" aria-labelledby="story-svg-title story-svg-desc">
+                <title id="story-svg-title">The 02/ONE transformation</title>
+                <desc id="story-svg-desc">A ring of points breaks apart, forms a connected computational network, then resolves into the number one.</desc>
+                <defs>
+                  <pattern id="story-grid-pattern" width="36" height="36" patternUnits="userSpaceOnUse">
+                    <path d="M36 0H0V36" fill="none" stroke="#d8e2c8" stroke-opacity=".09" stroke-width="1"/>
+                  </pattern>
+                  <radialGradient id="story-glow">
+                    <stop offset="0" stop-color="#c8f169" stop-opacity=".16"/>
+                    <stop offset="1" stop-color="#c8f169" stop-opacity="0"/>
+                  </radialGradient>
+                  <filter id="story-soft-glow" x="-100%" y="-100%" width="300%" height="300%">
+                    <feGaussianBlur stdDeviation="7"/>
+                  </filter>
+                </defs>
+
+                <rect width="1000" height="680" fill="#121510"/>
+                <rect width="1000" height="680" fill="url(#story-grid-pattern)"/>
+                <circle cx="500" cy="330" r="270" fill="url(#story-glow)"/>
+                <g class="story-svg-guides" fill="none" stroke="#d8e2c8" stroke-opacity=".18" stroke-width="1">
+                  <path d="M500 42V638M70 330H930" stroke-dasharray="3 10"/>
+                  <path d="M70 70h38M70 70v38M930 70h-38M930 70v38M70 610h38M70 610v-38M930 610h-38M930 610v-38"/>
+                  <circle cx="500" cy="330" r="245" stroke-dasharray="1 9"/>
+                </g>
+                <g class="story-svg-annotations" fill="#a5ad9b">
+                  <text x="70" y="48">02/ONE</text>
+                  <text x="930" y="48" text-anchor="end">NODE STUDY / 072 UNITS</text>
+                  <text x="70" y="646">IDEA → STRUCTURE → PRODUCT</text>
+                  <text x="930" y="646" text-anchor="end">FIG. 001</text>
+                </g>
+
+                <ellipse id="story-fallback-zero" cx="500" cy="330" rx="145" ry="210" fill="none" stroke="#c8f169" stroke-width="2" stroke-dasharray="2 7" opacity=".9"/>
+                <g id="story-connections" fill="none" stroke="#c8f169" stroke-linecap="round">
+                  <path id="story-ring-path" stroke-width="1.7" opacity="1"/>
+                  <path id="story-network-path" stroke-width="1.35" opacity="0"/>
+                  <path id="story-one-path" stroke-width="2.2" opacity="0"/>
+                </g>
+                <g id="story-nodes"></g>
+              </svg>
+
+              <div class="story-visual-footer">
+                <span>LIVE TRANSFORMATION</span>
+                <span id="story-percent">00% COMPLETE</span>
+              </div>
+              <div class="story-progress-track" aria-hidden="true"><span id="story-progress-fill"></span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="story-outro">
+          <span class="story-outro-mark">02<span>/</span>ONE</span>
+          <p>Less talk about the possible.<br><strong>More proof in what works.</strong></p>
+          <a href="#work">Explore selected work <span aria-hidden="true">↗</span></a>
+        </div>
+      </div>
+    </section>
 
     <section id="work">
       <div class="section-head">
@@ -730,6 +1020,7 @@
 
   </main>
 
-  <footer class="wrap"><span>© 2026 Arthur Maarschalkerweerd · 02one.work</span><span>AI from zero to one.</span></footer>
+  <footer class="wrap"><span>© <span data-current-year>2026</span> Arthur Maarschalkerweerd · 02one.work</span><span>AI from zero to one.</span></footer>
+  <script src="./script.js" defer></script>
 </body>
 </html>
