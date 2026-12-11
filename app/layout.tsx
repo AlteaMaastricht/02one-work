@@ -1,5 +1,23 @@
 import type { Metadata, Viewport } from "next";
+import localFont from "next/font/local";
 import "./globals.css";
+
+/* Self-hosted variable fonts: no render-blocking Google Fonts request, metric-matched fallbacks, preloaded. */
+const archivo = localFont({
+  src: "../node_modules/@fontsource-variable/archivo/files/archivo-latin-wdth-normal.woff2",
+  variable: "--font-archivo",
+  weight: "100 900",
+  display: "swap",
+  preload: true,
+  declarations: [{ prop: "font-stretch", value: "62% 125%" }],
+});
+const geistMono = localFont({
+  src: "../node_modules/@fontsource-variable/geist-mono/files/geist-mono-latin-wght-normal.woff2",
+  variable: "--font-geist-mono",
+  weight: "100 900",
+  display: "swap",
+  preload: true,
+});
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://02one.work"),
@@ -11,7 +29,19 @@ export const metadata: Metadata = {
   twitter: { card: "summary_large_image", title: "02/ONE — From zero to one", description: "Ideas into systems. Systems into products.", images: ["/og-image.svg"] },
   icons: { icon: "/favicon.svg" }, robots: { index: true, follow: true },
 };
-export const viewport: Viewport = { themeColor: "#0b0d0a", colorScheme: "dark" };
+export const viewport: Viewport = { themeColor: "#0b0c0a", colorScheme: "dark" };
+
+/* Runs before first paint: lets CSS hide the hero intro elements only when JS + motion are available,
+   so there is no flash of content before GSAP takes over. Fails open after 4s. */
+const bootScript = `(function(d,w){var e=d.documentElement;e.classList.add('js');if(w.matchMedia&&w.matchMedia('(prefers-reduced-motion: reduce)').matches)return;e.classList.add('motion');setTimeout(function(){if(!w.__introStarted)e.classList.remove('motion')},4000)})(document,window)`;
+
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="en"><body>{children}</body></html>;
+  return (
+    <html lang="en" className={`${archivo.variable} ${geistMono.variable}`} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: bootScript }} />
+      </head>
+      <body>{children}</body>
+    </html>
+  );
 }
