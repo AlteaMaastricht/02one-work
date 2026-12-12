@@ -104,7 +104,7 @@ function buildField() {
     layerNodes.push(slice);
     slice.forEach((idx, j) => {
       const y = ((count - 1) / 2 - j) * 0.245;
-      network[idx] = [-2.0 + l * 0.8, y, -Math.cos(y * 0.7) * 0.35 + (l % 2 ? 0.14 : -0.14)];
+      network[idx] = [-2.0 + l * 0.8, y, -Math.cos(y * 0.7) * 0.2];
       layerOf[idx] = l;
     });
     k += count;
@@ -116,7 +116,6 @@ function buildField() {
       const next = layerNodes[l + 1];
       const sorted = [...next].sort((p, q) => Math.abs(network[p][1] - network[a][1]) - Math.abs(network[q][1] - network[a][1]));
       const targets = new Set<number>([sorted[0], sorted[1]]);
-      if (rnd() < 0.4) targets.add(next[Math.floor(rnd() * next.length)]);
       targets.forEach((b) => { out[a].push(netEdges.length); netEdges.push([a, b]); });
     }
   }
@@ -160,46 +159,49 @@ const EXTENTS: [number, number][] = [[3.1, 4.3], [5.6, 4.6], [4.5, 4.3], [2.2, 4
 
 /* --------------------------------------- shaders --------------------------------------------- */
 const pointVert = /* glsl */ `
-  attribute float aSize; attribute float aAlpha;
-  uniform float uScale; varying float vAlpha;
+  attribute float aSize; attribute float aAlpha; attribute float aHot;
+  uniform float uScale; varying float vAlpha; varying float vHot;
   void main(){
     vec4 mv = modelViewMatrix * vec4(position, 1.0);
     gl_Position = projectionMatrix * mv;
     gl_PointSize = aSize * uScale * (8.0 / -mv.z);
-    vAlpha = aAlpha;
+    vAlpha = aAlpha; vHot = aHot;
   }`;
 const pointFrag = /* glsl */ `
-  uniform vec3 uColor; uniform vec3 uCore; varying float vAlpha;
+  /* Drawn on paper: a crisp dot, and for "hot" points (the point of intent, the pulses) an amber dot
+     with a soft amber glow around it. */
+  uniform vec3 uColor; uniform vec3 uHot; uniform float uGlow; varying float vAlpha; varying float vHot;
   void main(){
     float d = length(gl_PointCoord - 0.5);
-    float core = smoothstep(0.15, 0.09, d);
-    float halo = smoothstep(0.5, 0.0, d); halo = halo * halo * 0.6;
-    float a = (core + halo) * vAlpha;
+    float dot = 1.0 - smoothstep(0.2, 0.25, d);
+    float glow = 1.0 - smoothstep(0.0, 0.5, d); glow = glow * glow * (uGlow + vHot * 0.45);
+    vec3 col = mix(uColor, uHot, vHot);
+    float a = max(dot, glow) * vAlpha;
     if (a < 0.004) discard;
-    gl_FragColor = vec4(mix(uColor, uCore, core), a);
+    gl_FragColor = vec4(mix(uHot, col, dot), a);
   }`;
 const lineVert = /* glsl */ `
   attribute float aAlpha; varying float vAlpha;
   void main(){ vAlpha = aAlpha; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
 const lineFrag = /* glsl */ `
   uniform vec3 uColor; uniform float uOpacity; varying float vAlpha;
-  void main(){ gl_FragColor = vec4(uColor, min(1.0, vAlpha * uOpacity * 1.8)); }`;
+  void main(){ gl_FragColor = vec4(uColor, vAlpha * uOpacity); }`;
 
-/* Drawn on paper: ink cores with an amber halo, amber-brown threads between them. */
-const SIGNAL = new THREE.Color("#f0a020");
-const CORE = new THREE.Color("#1a1713");
-const THREAD = new THREE.Color("#a86200");
+/* Drawn on paper, like a technical drawing: ink dots and fine ink lines; amber marks what is alive. */
+/* Shader materials write their colour straight to the screen, so keep these in sRGB. */
+const INK = new THREE.Color("#1a1713").convertLinearToSRGB();
+const AMBER = new THREE.Color("#f5a524").convertLinearToSRGB();
 
-function pointMaterial() {
+function pointMaterial(color: THREE.Color = INK, glow = 0) {
   return new THREE.ShaderMaterial({
     vertexShader: pointVert, fragmentShader: pointFrag, transparent: true, depthWrite: false, blending: THREE.NormalBlending,
-    uniforms: { uScale: { value: 18 }, uColor: { value: SIGNAL.clone() }, uCore: { value: CORE.clone() } },
+    uniforms: { uScale: { value: 18 }, uColor: { value: color.clone() }, uHot: { value: AMBER.clone() }, uGlow: { value: glow } },
   });
 }
 function lineMaterial(opacity: number) {
   return new THREE.ShaderMaterial({
     vertexShader: lineVert, fragmentShader: lineFrag, transparent: true, depthWrite: false, blending: THREE.NormalBlending,
-    uniforms: { uColor: { value: THREAD.clone() }, uOpacity: { value: opacity } },
+    uniforms: { uColor: { value: INK.clone() }, uOpacity: { value: opacity } },
   });
 }
 function lineGeometry(edges: Edge[]) {
@@ -213,6 +215,7 @@ function pointGeometry(count: number) {
   g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(count * 3), 3));
   g.setAttribute("aSize", new THREE.BufferAttribute(new Float32Array(count), 1));
   g.setAttribute("aAlpha", new THREE.BufferAttribute(new Float32Array(count), 1));
+  g.setAttribute("aHot", new THREE.BufferAttribute(new Float32Array(count), 1));
   return g;
 }
 
@@ -233,12 +236,13 @@ function Field({ mode, progress, reduced }: FieldProps) {
     const nodes = pointGeometry(N), pulses = pointGeometry(PULSES), dust = pointGeometry(DUST);
     const rnd = prng(7);
     const dp = dust.getAttribute("position").array as Float32Array, ds = dust.getAttribute("aSize").array as Float32Array, da = dust.getAttribute("aAlpha").array as Float32Array;
-    for (let i = 0; i < DUST; i++) { dp[i * 3] = (rnd() - 0.5) * 13; dp[i * 3 + 1] = (rnd() - 0.5) * 8; dp[i * 3 + 2] = -1.5 - rnd() * 6; ds[i] = 0.32 + rnd() * 0.4; da[i] = 0.1 + rnd() * 0.22; }
+    for (let i = 0; i < DUST; i++) { dp[i * 3] = (rnd() - 0.5) * 13; dp[i * 3 + 1] = (rnd() - 0.5) * 8; dp[i * 3 + 2] = -1.5 - rnd() * 6; ds[i] = 0.26 + rnd() * 0.3; da[i] = 0.06 + rnd() * 0.12; }
+    (nodes.getAttribute("aHot").array as Float32Array)[0] = 1;
     return {
       nodes, pulses, dust,
       ring: lineGeometry(FIELD.ringEdges), cluster: lineGeometry(FIELD.clusterEdges), net: lineGeometry(FIELD.netEdges), one: lineGeometry(FIELD.oneEdges),
-      nodeMat: pointMaterial(), pulseMat: pointMaterial(), dustMat: pointMaterial(),
-      ringMat: lineMaterial(0.5), clusterMat: lineMaterial(0.42), netMat: lineMaterial(0.3), oneMat: lineMaterial(0.75),
+      nodeMat: pointMaterial(), pulseMat: pointMaterial(AMBER, 0.3), dustMat: pointMaterial(),
+      ringMat: lineMaterial(0.42), clusterMat: lineMaterial(0.3), netMat: lineMaterial(0.2), oneMat: lineMaterial(0.55),
     };
   }, []);
   useEffect(() => () => { Object.values(res).forEach((r) => (r as { dispose?: () => void }).dispose?.()); }, [res]);
@@ -379,8 +383,8 @@ function Field({ mode, progress, reduced }: FieldProps) {
         tx = reduced ? 0 : Math.sin(time * 0.17) * 0.07 - pointer.y * 0.16;
       } else {
         const sc = formWeights[1], nw = formWeights[2];
-        ty = reduced ? 0 : sc * Math.sin(time * 0.21) * 0.5 - nw * 0.34 + pointer.x * 0.14;
-        tx = reduced ? 0 : sc * 0.12 + nw * 0.08 - pointer.y * 0.08;
+        ty = reduced ? 0 : sc * Math.sin(time * 0.21) * 0.5 - nw * 0.08 + pointer.x * 0.14;
+        tx = reduced ? 0 : sc * 0.12 + nw * 0.03 - pointer.y * 0.08;
       }
       s.rotY = THREE.MathUtils.damp(s.rotY, ty, 2.4, dt);
       s.rotX = THREE.MathUtils.damp(s.rotX, tx, 2.4, dt);
