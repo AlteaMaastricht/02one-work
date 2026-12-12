@@ -28,11 +28,9 @@ const chapters = [
   { n: "04", label: "MAKE IT REAL", title: <>From zero<br />to one<span className="accent">.</span></>, copy: "Not another concept deck. A working product: tested, useful and ready to evolve. The point is not to describe the possible. It is to build it." },
 ];
 
-/* Two themes, one change: drafting paper for the idea, ink once the system starts working.
-   Keep in sync with the theme sets in globals.css. */
+/* The page palette. Keep in sync with the theme set in globals.css. */
 const THEMES = {
   light: { "--bg": "#f5f4f0", "--fg": "#111111", "--muted": "#57544e", "--dim": "#6f6b63", "--rule": "rgba(17,17,17,0.12)", "--accent": "#b86a00", "--btn-bg": "#111111", "--btn-fg": "#f5f4f0" },
-  dark: { "--bg": "#141311", "--fg": "#f5f4f0", "--muted": "#b2aea5", "--dim": "#8e8a81", "--rule": "rgba(245,244,240,0.13)", "--accent": "#f5a524", "--btn-bg": "#f5a524", "--btn-fg": "#111111" },
 };
 
 const MAP_NODES: [number, number, number][] = [[64, 70, 4], [128, 48, 3], [196, 92, 7], [150, 150, 3], [86, 186, 4], [236, 200, 3], [300, 132, 7], [352, 70, 3], [404, 160, 4], [460, 96, 3], [382, 218, 7], [180, 226, 3], [262, 40, 3], [470, 210, 4]];
@@ -113,34 +111,44 @@ export default function SiteExperience() {
         return;
       }
 
-      /* ---------- One change of colour: paper → ink as the principle begins, then it stays. ---------- */
-      /* A timed switch at a threshold (not a scrub), so the page never rests in a muddy in-between. */
+      /* One palette from top to bottom: paper and ink, as on the front page. */
       node.classList.add("flip-ready");
       gsap.set(node, THEMES.light);
-      const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
-      const setTheme = (t: keyof typeof THEMES) => {
-        if (meta) meta.content = THEMES[t]["--bg"];
-        gsap.to(node, { ...THEMES[t], duration: 0.9, ease: "power2.inOut", overwrite: true });
-      };
-      ScrollTrigger.create({ trigger: "#principle", start: "top 62%", endTrigger: document.documentElement, end: "bottom top", onToggle: (self) => setTheme(self.isActive ? "dark" : "light") });
 
       /* ---------- Hero: one orchestrated entrance. ---------- */
       (window as unknown as { __introStarted?: boolean }).__introStarted = true;
       const lines = node.querySelectorAll(".hero-line-inner");
       const intro = node.querySelectorAll("[data-intro]");
-      /* As in the reference: the field grows into place while the words come into focus. */
+      const html = document.documentElement;
+      const loader = node.querySelector<HTMLElement>(".loader");
+      const letters = loader ? loader.querySelectorAll(".loader-word span") : [];
+      /* The field grows into place while the words come into focus. */
       gsap.set(".hero-bg", { scale: 0.86, autoAlpha: 0 });
       gsap.set(lines, { autoAlpha: 0, y: 32, filter: "blur(24px)" });
       gsap.set(".hero-title", { visibility: "visible" });
       gsap.set(intro, { autoAlpha: 0, y: 20, filter: "blur(16px)" });
       gsap.set(head, { autoAlpha: 0, y: -12 });
-      document.documentElement.classList.remove("motion");
-      gsap.timeline({ delay: 0.15, defaults: { ease: "expo.out" } })
-        .to(".hero-bg", { scale: 1, autoAlpha: 1, duration: 2.4 }, 0)
-        .to(lines, { autoAlpha: 1, y: 0, filter: "blur(0px)", duration: 1.3, stagger: 0.12, clearProps: "filter" }, 0.3)
-        .to(intro, { autoAlpha: 1, y: 0, filter: "blur(0px)", duration: 1.1, stagger: 0.08, clearProps: "filter" }, 0.65)
-        .to(head, { autoAlpha: 1, y: 0, duration: 1.1, clearProps: "transform,opacity,visibility" }, 0.8)
-        .fromTo(".hero-underline", { scaleX: 0 }, { scaleX: 1, duration: 1.2, ease: "expo.inOut" }, 1.0);
+      loader?.classList.add("is-running");
+      html.classList.add("is-loading");
+      lenis?.stop();
+      html.classList.remove("motion");
+
+      const tl = gsap.timeline({ delay: 0.05, defaults: { ease: "expo.out" } });
+      let reveal = 0.15;
+      /* Loading: the mark comes into focus letter by letter, then the paper lifts away. */
+      if (loader && letters.length) {
+        tl.to(letters, { autoAlpha: 1, y: 0, filter: "blur(0px)", duration: 0.8, stagger: 0.055 }, 0)
+          .to(letters, { autoAlpha: 0, y: -40, filter: "blur(14px)", duration: 0.42, stagger: 0.03, ease: "power2.in" }, 1.0)
+          .to(".loader-panel", { scaleY: 0, duration: 0.9, ease: "expo.inOut" }, 1.12)
+          .call(() => { loader.classList.remove("is-running"); }, [], 2.05);
+        reveal = 1.4;
+      }
+      tl.call(() => { html.classList.remove("is-loading"); lenis?.start(); }, [], reveal)
+        .to(".hero-bg", { scale: 1, autoAlpha: 1, duration: 2.2 }, reveal - 0.2)
+        .to(lines, { autoAlpha: 1, y: 0, filter: "blur(0px)", duration: 1.2, stagger: 0.12, clearProps: "filter" }, reveal + 0.1)
+        .to(intro, { autoAlpha: 1, y: 0, filter: "blur(0px)", duration: 1.0, stagger: 0.07, clearProps: "filter" }, reveal + 0.4)
+        .to(head, { autoAlpha: 1, y: 0, duration: 1.0, clearProps: "transform,opacity,visibility" }, reveal + 0.5)
+        .fromTo(".hero-underline", { scaleX: 0 }, { scaleX: 1, duration: 1.1, ease: "expo.inOut" }, reveal + 0.75);
 
       /* Hero recedes as you leave it; the field drifts a little slower than the words. */
       gsap.to(".hero-inner", { yPercent: -10, ease: "none", scrollTrigger: { trigger: ".hero", start: "top top", end: "bottom top", scrub: true } });
@@ -219,6 +227,7 @@ export default function SiteExperience() {
   const navStyle = (i: number) => ({ "--i": i } as CSSProperties);
 
   return <div ref={root} className="site-shell">
+    <div className="loader" aria-hidden="true"><div className="loader-panel" /><div className="loader-word">{["0", "2", "/", "O", "N", "E"].map((ch, i) => <span key={i} className={ch === "/" ? "slash" : undefined}>{ch}</span>)}</div></div>
     <a className="skip-link" href="#main">Skip to content</a>
     <header ref={header} className="site-header" data-theme="light">
       <div className="container header-inner">
@@ -257,7 +266,7 @@ export default function SiteExperience() {
         </div>
       </section>
 
-      <section id="principle" className="principle" data-theme="dark">
+      <section id="principle" className="principle" data-theme="light">
         <div className="container principle-head">
           <div><span className="section-eyebrow" data-fade>02 / THE 02—ONE PRINCIPLE</span><h2 className="display" data-split>From a thought<br />to something real<span className="accent">.</span></h2></div>
           <p data-fade>Follow the transformation. One point becomes a structure. A structure becomes a system. A system becomes a product.</p>
@@ -280,7 +289,7 @@ export default function SiteExperience() {
         <div className="container"><div className="principle-outro" data-fade><span className="outro-mark">02<span>/</span>ONE</span><p>Less talk about the possible.<br /><strong>More proof in what works.</strong></p><a href="#work">See the work <ArrowUpRight size={15} /></a></div></div>
       </section>
 
-      <section id="work" className="work section" data-theme="dark">
+      <section id="work" className="work section" data-theme="light">
         <div className="container">
           <SectionIndex left="03 / SELECTED WORK" right="BUILT, TESTED, ITERATED." />
           <div className="work-heading"><h2 className="display" data-split>Proof of work<span className="accent">.</span></h2><p data-fade>A selection of independent and academic projects. Clear problem definitions, measurable behaviour and software that can be tested.</p></div>
@@ -294,7 +303,7 @@ export default function SiteExperience() {
         </div>
       </section>
 
-      <section id="about" className="about section" data-theme="dark">
+      <section id="about" className="about section" data-theme="light">
         <div className="container">
           <SectionIndex left="04 / THE BUILDER" right="BUSINESS ANALYTICS × APPLIED AI" />
           <div className="about-grid">
@@ -307,7 +316,7 @@ export default function SiteExperience() {
         </div>
       </section>
 
-      <section className="toolkit section" data-theme="dark">
+      <section className="toolkit section" data-theme="light">
         <div className="container">
           <SectionIndex left="05 / TOOLKIT" right="THE RIGHT TOOL FOR THE PROBLEM." />
           <div className="toolkit-grid" data-rules>
@@ -319,7 +328,7 @@ export default function SiteExperience() {
         </div>
       </section>
 
-      <section id="contact" className="contact" data-theme="dark">
+      <section id="contact" className="contact" data-theme="light">
         <div className="container contact-inner">
           <div className="contact-grid">
             <span className="section-eyebrow contact-eyebrow" data-fade>06 / OPEN THE LOOP</span>
@@ -336,6 +345,6 @@ export default function SiteExperience() {
         </div>
       </section>
     </main>
-    <footer className="site-footer" data-theme="dark"><div className="container footer-inner"><a className="brand" href="#top"><span className="brand-symbol">02</span><span className="brand-slash">/</span><span>ONE</span><span className="brand-period">.</span></a><span>FROM ZERO TO ONE. © {new Date().getFullYear()}</span><a href="#top">BACK TO TOP ↑</a></div></footer>
+    <footer className="site-footer" data-theme="light"><div className="container footer-inner"><a className="brand" href="#top"><span className="brand-symbol">02</span><span className="brand-slash">/</span><span>ONE</span><span className="brand-period">.</span></a><span>FROM ZERO TO ONE. © {new Date().getFullYear()}</span><a href="#top">BACK TO TOP ↑</a></div></footer>
   </div>;
 }
