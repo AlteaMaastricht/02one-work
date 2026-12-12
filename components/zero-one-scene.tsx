@@ -185,19 +185,19 @@ const lineFrag = /* glsl */ `
   uniform vec3 uColor; uniform float uOpacity; varying float vAlpha;
   void main(){ gl_FragColor = vec4(uColor, vAlpha * uOpacity); }`;
 
-const LIME = new THREE.Color("#c8f169");
-const CORE = new THREE.Color("#f4ffe0");
+const SIGNAL = new THREE.Color("#f5a524");
+const CORE = new THREE.Color("#fff3dc");
 
 function pointMaterial() {
   return new THREE.ShaderMaterial({
     vertexShader: pointVert, fragmentShader: pointFrag, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-    uniforms: { uScale: { value: 18 }, uColor: { value: LIME.clone() }, uCore: { value: CORE.clone() } },
+    uniforms: { uScale: { value: 18 }, uColor: { value: SIGNAL.clone() }, uCore: { value: CORE.clone() } },
   });
 }
 function lineMaterial(opacity: number) {
   return new THREE.ShaderMaterial({
     vertexShader: lineVert, fragmentShader: lineFrag, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-    uniforms: { uColor: { value: LIME.clone() }, uOpacity: { value: opacity } },
+    uniforms: { uColor: { value: SIGNAL.clone() }, uOpacity: { value: opacity } },
   });
 }
 function lineGeometry(edges: Edge[]) {
