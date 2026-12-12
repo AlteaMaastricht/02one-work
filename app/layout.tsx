@@ -29,7 +29,7 @@ export const metadata: Metadata = {
   twitter: { card: "summary_large_image", title: "02/ONE — From zero to one", description: "Ideas into systems. Systems into products.", images: ["/og-image.svg"] },
   icons: { icon: "/favicon.svg" }, robots: { index: true, follow: true },
 };
-export const viewport: Viewport = { themeColor: "#e6e9ef", colorScheme: "light" };
+export const viewport: Viewport = { themeColor: "#f5f4f0", colorScheme: "light" };
 
 /* Runs before first paint: lets CSS hide the hero intro elements only when JS + motion are available,
    so there is no flash of content before GSAP takes over. Fails open after 4s. */

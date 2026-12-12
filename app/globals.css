@@ -7,15 +7,15 @@
    Archivo is used at two widths: compressed (62–78%) for display, normal for reading.
 ================================================================================================= */
 :root {
-  --paper: #e6e9ef;
-  --ink: #121b3d;
+  --paper: #f5f4f0;
+  --ink: #111111;
   --signal: #f5a524;
   --signal-hover: #ffc062;
-  --art-bg: #233070;
-  --art-deep: #0f1734;
-  --art-text: #e6e9f2;
-  --art-muted: #8f98ba;
-  --art-faint: rgba(230, 233, 242, 0.1);
+  --art-bg: #2a2824;
+  --art-deep: #151412;
+  --art-text: #efede7;
+  --art-muted: #9a968c;
+  --art-faint: rgba(239, 237, 231, 0.1);
 
   --sans: var(--font-archivo), "Archivo", system-ui, -apple-system, "Segoe UI", sans-serif;
   --mono: var(--font-geist-mono), ui-monospace, "SFMono-Regular", Menlo, monospace;
@@ -42,10 +42,10 @@
    .site-shell once; without it, each section carries its own set. */
 .site-shell,
 .site-shell:not(.flip-ready) [data-theme="light"] {
-  --bg: #e6e9ef; --fg: #121b3d; --muted: #475073; --dim: #5f6889; --rule: rgba(18, 27, 61, 0.16); --accent: #bf6f00; --btn-bg: #121b3d; --btn-fg: #e6e9ef;
+  --bg: #f5f4f0; --fg: #111111; --muted: #57544e; --dim: #6f6b63; --rule: rgba(17, 17, 17, 0.12); --accent: #b86a00; --btn-bg: #111111; --btn-fg: #f5f4f0;
 }
 .site-shell:not(.flip-ready) [data-theme="dark"] {
-  --bg: #121b3d; --fg: #e9ecf4; --muted: #a9b1cc; --dim: #838cab; --rule: rgba(233, 236, 244, 0.14); --accent: #f5a524; --btn-bg: #f5a524; --btn-fg: #121b3d;
+  --bg: #141311; --fg: #f5f4f0; --muted: #b2aea5; --dim: #8e8a81; --rule: rgba(245, 244, 240, 0.13); --accent: #f5a524; --btn-bg: #f5a524; --btn-fg: #111111;
 }
 .site-shell:not(.flip-ready) section[data-theme], .site-shell:not(.flip-ready) footer[data-theme] { background: var(--bg); color: var(--fg); }
 
@@ -140,12 +140,27 @@ html.menu-open .site-header::before { opacity: 0; }
 }
 
 /* Hero intro: hidden before first paint only when JS + motion are available (see layout boot script). */
-html.motion .site-header, html.motion .hero [data-intro], html.motion .hero-title { visibility: hidden; }
+html.motion .site-header, html.motion .hero [data-intro], html.motion .hero-title, html.motion .hero-bg { visibility: hidden; }
 
 /* ============================================ hero ============================================ */
 .hero { position: relative; min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; padding-top: var(--header-h); isolation: isolate; }
 /* Two columns, as in the earlier static site: the statement on the left, the figure and what we build on the right. */
-.hero-inner { position: relative; z-index: 2; flex: 1; display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; padding-block: clamp(40px, 7vh, 96px) clamp(32px, 5vh, 64px); }
+/* The field fills the hero; the page's own paper rises over its lower half, softening as it comes. */
+.hero-bg { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+.hero-field { position: absolute; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; transition: opacity 1.4s var(--ease-out); }
+.hero-field[data-ready] { opacity: 1; }
+.hero-field[data-fallback] { opacity: 1; background: radial-gradient(ellipse 58% 52% at 68% 30%, #dedad1, var(--paper) 72%); }
+.hero-blur { position: absolute; inset: auto 0 0 0; -webkit-backdrop-filter: blur(var(--blur)); backdrop-filter: blur(var(--blur)); -webkit-mask-image: linear-gradient(to top, #000, transparent); mask-image: linear-gradient(to top, #000, transparent); }
+.hero-blur-1 { height: 20%; --blur: 12px; }
+.hero-blur-2 { height: 38%; --blur: 6px; }
+.hero-blur-3 { height: 55%; --blur: 2px; }
+.hero-fade {
+  position: absolute; inset: auto 0 0 0; height: 66%;
+  background: linear-gradient(to top, var(--bg) 0%, var(--bg) 16%, color-mix(in srgb, var(--bg) 85%, transparent) 34%, color-mix(in srgb, var(--bg) 50%, transparent) 55%, color-mix(in srgb, var(--bg) 15%, transparent) 76%, transparent 100%);
+}
+
+/* The statement sits low and to the left, under the field; what we build answers it on the right. */
+.hero-inner { position: relative; z-index: 2; flex: 1; display: grid; grid-template-columns: minmax(0, 1fr); align-content: end; align-items: end; column-gap: clamp(32px, 4vw, 72px); padding-block: clamp(40px, 7vh, 96px) clamp(32px, 5vh, 56px); }
 .hero-main { min-width: 0; }
 .hero-kicker { display: flex; align-items: center; gap: 12px; color: var(--fg); margin-bottom: clamp(24px, 4.5vh, 52px); }
 .status-pip { position: relative; width: 7px; height: 7px; border-radius: 50%; background: var(--signal); flex: none; }
@@ -156,7 +171,7 @@ html.motion .site-header, html.motion .hero [data-intro], html.motion .hero-titl
   display: inline-grid; justify-items: start; max-width: 100%; margin: 0;
   font-size: clamp(64px, 12.4vw, 230px); line-height: 0.86; font-weight: 720; letter-spacing: -0.058em;
 }
-.hero-line { position: relative; display: block; overflow: hidden; padding: 0.03em 0.06em 0.05em 0; margin-bottom: -0.05em; color: var(--fg); }
+.hero-line { position: relative; display: block; padding: 0.03em 0.06em 0.05em 0; margin-bottom: -0.05em; color: var(--fg); }
 .hero-line-inner { display: block; white-space: nowrap; }
 .hero-line-two { padding-bottom: 0.13em; }
 .hero-line-two i { font-style: normal; }
@@ -174,6 +189,10 @@ html.motion .site-header, html.motion .hero [data-intro], html.motion .hero-titl
 @keyframes nudge { 0%, 60%, 100% { transform: translateY(0); } 30% { transform: translateY(4px); } }
 
 .hero-aside { margin-top: clamp(36px, 6vh, 64px); padding: 20px 0 0; max-width: 34rem; border-top: 1px solid var(--rule); }
+@media (min-width: 1024px) {
+  .hero-inner { grid-template-columns: minmax(0, 1fr) minmax(240px, 21rem); }
+  .hero-aside { margin: 0 0 6px; }
+}
 @media (min-width: 860px) { .hero { min-height: min(100svh, max(680px, 74vw)); } }
 
 /* =========================================== sections ========================================= */
@@ -271,7 +290,7 @@ html.motion .site-header, html.motion .hero [data-intro], html.motion .hero-titl
 .art { position: absolute; inset: 0; overflow: hidden; }
 .art small { position: absolute; left: 5cqw; bottom: 4.5cqw; font-size: clamp(9px, 1.9cqw, 12px); color: var(--art-muted); }
 .suit-art { display: grid; place-items: center; background: radial-gradient(ellipse at 62% 45%, var(--art-bg), var(--art-deep) 66%); }
-.window { width: 80%; height: 72%; display: grid; grid-template-columns: 1.35fr 0.65fr; grid-template-rows: 7.5cqw 1fr; border: 1px solid rgba(245, 165, 36, 0.32); background: #141d43; box-shadow: 0 30px 80px rgba(5, 9, 26, 0.55); transform: rotate(-2deg); }
+.window { width: 80%; height: 72%; display: grid; grid-template-columns: 1.35fr 0.65fr; grid-template-rows: 7.5cqw 1fr; border: 1px solid rgba(245, 165, 36, 0.32); background: #1d1c19; box-shadow: 0 30px 80px rgba(0, 0, 0, 0.5); transform: rotate(-2deg); }
 .window-bar { grid-column: 1 / -1; display: flex; align-items: center; gap: 1.1cqw; padding: 0 2.4cqw; border-bottom: 1px solid var(--art-faint); font: clamp(7px, 1.6cqw, 11px) var(--mono); letter-spacing: 0.06em; color: var(--art-muted); }
 .window-bar i { width: 1.2cqw; height: 1.2cqw; border-radius: 50%; background: rgba(245, 165, 36, 0.4); }
 .window-bar span { margin-left: 1.4cqw; }
@@ -292,12 +311,12 @@ html.motion .site-header, html.motion .hero [data-intro], html.motion .hero-titl
 
 .route-art { display: grid; place-items: center; background: radial-gradient(ellipse at center, var(--art-bg), var(--art-deep) 70%); }
 .route-art svg { width: 100%; height: 100%; padding: 6cqw 5cqw 10cqw; overflow: visible; }
-.grid-lines path { stroke: rgba(230, 233, 242, 0.08); stroke-width: 1; }
+.grid-lines path { stroke: rgba(239, 237, 231, 0.08); stroke-width: 1; }
 .route-line { fill: none; stroke: var(--signal); stroke-width: 2; stroke-linejoin: round; }
 [data-draw] { stroke-dasharray: 1; stroke-dashoffset: 0; }
-.muted-line { stroke: rgba(230, 233, 242, 0.32); stroke-dasharray: 4 8; stroke-width: 1; }
+.muted-line { stroke: rgba(239, 237, 231, 0.32); stroke-dasharray: 4 8; stroke-width: 1; }
 .route-art circle { fill: var(--signal); stroke: var(--art-deep); stroke-width: 4; transform-box: fill-box; }
-.map .river { fill: none; stroke: rgba(230, 233, 242, 0.1); stroke-width: 18; stroke-linecap: round; }
+.map .river { fill: none; stroke: rgba(239, 237, 231, 0.1); stroke-width: 18; stroke-linecap: round; }
 .map .map-edges path { fill: none; stroke: rgba(245, 165, 36, 0.55); stroke-width: 1.4; }
 .map circle { fill: var(--art-deep); stroke: var(--signal); stroke-width: 2; }
 .map circle.hub { fill: var(--signal); stroke: var(--art-deep); stroke-width: 4; }
@@ -311,7 +330,7 @@ html.motion .site-header, html.motion .hero [data-intro], html.motion .hero-titl
 .market-line { fill: none; stroke: var(--signal); stroke-width: 2; vector-effect: non-scaling-stroke; }
 .market-dot { position: absolute; left: calc(352 / 520 * 100%); top: calc(24% + 40 / 240 * 76%); width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: var(--signal); box-shadow: 0 0 0 8px rgba(245, 165, 36, 0.2), 0 0 30px rgba(245, 165, 36, 0.6); }
 
-.research-art { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6cqw; background: radial-gradient(circle at 50% 45%, #253266, var(--art-deep) 70%); }
+.research-art { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6cqw; background: radial-gradient(circle at 50% 45%, var(--art-bg), var(--art-deep) 70%); }
 .research-art > div { font: 500 clamp(16px, 4.6cqw, 32px) var(--sans); color: var(--art-text); letter-spacing: 0.02em; }
 .research-art section { display: grid; grid-template-columns: repeat(5, 1fr); gap: 1.6cqw; width: 36%; transform: rotate(-9deg); }
 .research-art section i { aspect-ratio: 1; background: var(--signal); }
