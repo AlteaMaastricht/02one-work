@@ -233,18 +233,6 @@ export default function SiteExperience() {
             <h1 className="hero-title"><span className="hero-line"><span className="hero-line-inner">FROM ZERO</span></span><span className="hero-line hero-line-two"><span className="hero-line-inner">TO <i>ONE</i><b>.</b></span><span className="hero-underline" aria-hidden="true" /></span></h1>
             <p className="hero-copy" data-intro>We turn complex problems into <em>intelligent products.</em></p>
             <div className="hero-actions" data-intro><a className="button button-primary" href="#work">Explore selected work <ArrowDown size={16} /></a><a className="button button-outline" href="#contact">Start a conversation <ArrowUpRight size={16} /></a></div>
-          </div>
-          <div className="hero-side">
-            <div className="hero-art" aria-hidden="true" data-intro>
-              <div className="orbit-stage">
-                <div className="hero-orbit hero-orbit-a"><span /><i /><b /></div>
-                <div className="hero-orbit hero-orbit-b"><span /><i /></div>
-                <div className="hero-core"><div className="hero-core-inner">02<span>/</span>1</div></div>
-              </div>
-              <div className="hero-art-label label-top">FIG. 001 <span>—</span> INITIAL CONDITION</div>
-              <div className="hero-art-label label-bottom">POTENTIAL / UNDEFINED</div>
-              <div className="hero-coordinates">51° 11′ N<br />05° 46′ E</div>
-            </div>
             <div className="hero-aside" data-intro><span className="micro-label">WHAT WE BUILD</span><p>AI agents / Applied intelligence / Decision systems / Automation</p></div>
           </div>
         </div>
@@ -329,8 +317,8 @@ export default function SiteExperience() {
           <div className="contact-grid">
             <span className="section-eyebrow contact-eyebrow" data-fade>06 / OPEN THE LOOP</span>
             <h2 className="contact-title" data-split>Have a real problem<br />worth building <span className="nowrap">for<span className="accent">?</span></span></h2>
-            <p className="contact-copy" data-fade>Interested in applied AI, agentic workflows and data-driven software that creates practical value. Let&apos;s make something useful.</p>
-            <div className="contact-links" data-fade>
+            <p className="contact-copy">Interested in applied AI, agentic workflows and data-driven software that creates practical value. Let&apos;s make something useful.</p>
+            <div className="contact-links">
               <a className="is-primary" href="mailto:arthur.altea@gmail.com">Email <ArrowUpRight /></a>
               <a href="https://www.linkedin.com/in/arthur-maars/" target="_blank" rel="noopener noreferrer">LinkedIn <ArrowUpRight /></a>
               <a href="https://github.com/AlteaMaastricht" target="_blank" rel="noopener noreferrer">GitHub <ArrowUpRight /></a>

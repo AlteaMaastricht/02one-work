@@ -75,7 +75,7 @@ p { text-wrap: pretty; }
 .skip-link:focus { top: 12px; }
 
 /* Instrument labels — the only place the monospace appears. */
-.header-note, .micro-label, .hero-kicker, .hero-footer, .hero-art-label, .hero-coordinates, .hero-core-inner,
+.header-note, .micro-label, .hero-kicker, .hero-footer,
 .section-index, .section-eyebrow, .manifesto-foot, .chapter-meta, .chapter-foot, .scene-topline, .scene-bottomline,
 .project-meta, .project-detail, .project-tags, .project-source, .about-facts span, .toolkit-number, .contact-meta,
 .site-footer, .button, .text-arrow, .principle-outro > a, .art small {
@@ -145,9 +145,8 @@ html.motion .site-header, html.motion .hero [data-intro], html.motion .hero-titl
 /* ============================================ hero ============================================ */
 .hero { position: relative; min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; padding-top: var(--header-h); isolation: isolate; }
 /* Two columns, as in the earlier static site: the statement on the left, the figure and what we build on the right. */
-.hero-inner { position: relative; z-index: 2; flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 31%); column-gap: clamp(40px, 5vw, 96px); align-items: center; padding-block: clamp(40px, 7vh, 96px) clamp(32px, 5vh, 64px); }
+.hero-inner { position: relative; z-index: 2; flex: 1; display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; padding-block: clamp(40px, 7vh, 96px) clamp(32px, 5vh, 64px); }
 .hero-main { min-width: 0; }
-.hero-side { align-self: stretch; display: flex; flex-direction: column; justify-content: center; gap: clamp(22px, 3vh, 32px); padding-left: clamp(28px, 3vw, 48px); border-left: 1px solid var(--rule); }
 .hero-kicker { display: flex; align-items: center; gap: 12px; color: var(--fg); margin-bottom: clamp(24px, 4.5vh, 52px); }
 .status-pip { position: relative; width: 7px; height: 7px; border-radius: 50%; background: var(--signal); flex: none; }
 .status-pip::after { content: ""; position: absolute; inset: -5px; border-radius: 50%; border: 1px solid var(--signal); opacity: 0.6; animation: pip 2.6s var(--ease-out) infinite; }
@@ -155,7 +154,7 @@ html.motion .site-header, html.motion .hero [data-intro], html.motion .hero-titl
 
 .hero-title {
   display: inline-grid; justify-items: start; max-width: 100%; margin: 0;
-  font-size: clamp(64px, 9.2vw, 150px); line-height: 0.86; font-weight: 720; letter-spacing: -0.058em;
+  font-size: clamp(64px, 12.4vw, 230px); line-height: 0.86; font-weight: 720; letter-spacing: -0.058em;
 }
 .hero-line { position: relative; display: block; overflow: hidden; padding: 0.03em 0.06em 0.05em 0; margin-bottom: -0.05em; color: var(--fg); }
 .hero-line-inner { display: block; white-space: nowrap; }
@@ -174,36 +173,7 @@ html.motion .site-header, html.motion .hero [data-intro], html.motion .hero-titl
 .hero-footer span:nth-child(2) svg { animation: nudge 2.4s var(--ease-out) infinite; }
 @keyframes nudge { 0%, 60%, 100% { transform: translateY(0); } 30% { transform: translateY(4px); } }
 
-/* FIG. 001 — two slow orbits around the initial condition, in an ink panel. */
-.hero-art {
-  position: relative; aspect-ratio: 5 / 4; overflow: hidden; pointer-events: none;
-  background:
-    linear-gradient(rgba(245, 165, 36, 0.07) 1px, transparent 1px) 0 0 / 34px 34px,
-    linear-gradient(90deg, rgba(245, 165, 36, 0.07) 1px, transparent 1px) 0 0 / 34px 34px,
-    radial-gradient(circle at 54% 50%, #22306a, var(--ink) 68%);
-}
-.hero-art::before, .hero-art::after { content: ""; position: absolute; width: 11px; height: 11px; border: solid rgba(233, 236, 244, 0.5); }
-.hero-art::before { top: 12px; right: 12px; border-width: 1px 1px 0 0; }
-.hero-art::after { bottom: 12px; left: 12px; border-width: 0 0 1px 1px; }
-.orbit-stage { position: absolute; top: 50%; left: 52%; width: 66%; aspect-ratio: 1; translate: -50% -50%; }
-.orbit-stage::before { content: ""; position: absolute; inset: 8%; border-radius: 50%; background: radial-gradient(circle, rgba(245, 165, 36, 0.16), transparent 66%); }
-.hero-orbit { --r0: -25deg; position: absolute; inset: 10%; border: 1px solid rgba(245, 165, 36, 0.34); border-radius: 50%; rotate: var(--r0); scale: 1 0.42; animation: orbit 42s linear infinite; }
-.hero-orbit-b { --r0: 38deg; inset: 0 20%; scale: 1 0.72; animation-duration: 58s; animation-direction: reverse; }
-@keyframes orbit { to { rotate: calc(var(--r0) + 360deg); } }
-.hero-orbit > * { position: absolute; display: block; width: 8px; height: 8px; border-radius: 50%; background: var(--signal); box-shadow: 0 0 16px var(--signal); scale: 1 2.38; }
-.hero-orbit-b > * { scale: 1 1.39; }
-.hero-orbit span { left: 14%; top: 15%; }
-.hero-orbit i { right: 0.5%; top: 47%; width: 5px; height: 5px; }
-.hero-orbit b { left: 49%; bottom: -1%; width: 4px; height: 4px; }
-.hero-core { position: absolute; inset: 30%; display: grid; place-items: center; border: 1px solid rgba(245, 165, 36, 0.5); border-radius: 50%; box-shadow: 0 0 80px rgba(245, 165, 36, 0.14), inset 0 0 50px rgba(245, 165, 36, 0.12); }
-.hero-core-inner { display: flex; align-items: baseline; font: 600 clamp(22px, 2.2vw, 40px) / 1 var(--sans); font-stretch: 72%; letter-spacing: -0.02em; text-transform: none; color: var(--signal); text-shadow: 0 0 26px rgba(245, 165, 36, 0.45); }
-.hero-core-inner span { font-size: 0.62em; margin: 0 3px; color: #e9ecf4; }
-.hero-art-label, .hero-coordinates { position: absolute; color: #8f98ba; white-space: nowrap; }
-.hero-art-label span { color: var(--signal); }
-.label-top { top: 16px; left: 18px; }
-.label-bottom { bottom: 16px; right: 18px; }
-.hero-coordinates { top: 16px; right: 34px; text-align: right; line-height: 1.6; display: none; }
-.hero-aside { border-left: 0; padding: 0; }
+.hero-aside { margin-top: clamp(36px, 6vh, 64px); padding: 20px 0 0; max-width: 34rem; border-top: 1px solid var(--rule); }
 @media (min-width: 860px) { .hero { min-height: min(100svh, max(680px, 74vw)); } }
 
 /* =========================================== sections ========================================= */
@@ -427,11 +397,6 @@ html.motion .site-header, html.motion .hero [data-intro], html.motion .hero-titl
   .principle-outro .outro-mark { grid-column: 1 / span 6; }
   .principle-outro > a { grid-column: 7 / span 6; }
 }
-@media (min-width: 860px) and (max-width: 1180px) {
-  .hero-inner { grid-template-columns: minmax(0, 1fr) minmax(250px, 36%); column-gap: 32px; }
-  .hero-side { padding-left: 24px; }
-  .label-bottom { display: none; }
-}
 
 /* ============================================ ≤ 859 =========================================== */
 @media (max-width: 859px) {
@@ -441,7 +406,6 @@ html.motion .site-header, html.motion .hero [data-intro], html.motion .hero-titl
   .hero-copy { font-size: clamp(21px, 5.8vw, 28px); margin-top: 24px; }
   .hero-aside p { font-size: 15px; }
   .hero-actions { margin-top: 28px; }
-  .hero-side { margin-top: 44px; padding: 28px 0 0; border-left: 0; border-top: 1px solid var(--rule); }
   .hero-footer { padding: 16px 0 20px; }
   .hero-footer span:first-child { display: none; }
 
