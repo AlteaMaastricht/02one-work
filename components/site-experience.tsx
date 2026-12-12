@@ -9,9 +9,8 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { SplitText } from "gsap/SplitText";
 import Lenis from "lenis";
 
-import HeroField from "./hero-field";
-
 const ZeroOneScene = dynamic(() => import("./zero-one-scene"), { ssr: false });
+const HeroScene = dynamic(() => import("./hero-scene"), { ssr: false });
 
 const projects = [
   { n: "01", type: "APPLIED AI / AGENTIC WORKFLOW", title: "SuitBid", desc: "An AI tender-intelligence assistant. It screens Dutch and English public tenders, extracts requirements, matches evidence and drafts cited bid/no-bid memos for human review.", note: "Portfolio prototype · Evaluation in progress", tags: ["Python", "LLM agents", "FastAPI", "Evaluation"], url: "https://tenders.02one.work/", source: "https://github.com/AlteaMaastricht/tender-copilot", art: "suit" },
@@ -122,8 +121,8 @@ export default function SiteExperience() {
       const html = document.documentElement;
       const loader = node.querySelector<HTMLElement>(".loader");
       const letters = loader ? loader.querySelectorAll(".loader-word span") : [];
-      /* The field grows into place while the words come into focus. */
-      gsap.set(".hero-bg", { scale: 0.86, autoAlpha: 0 });
+      /* The scene arrives as a card that rises and grows to fill the screen. */
+      gsap.set(".hero-bg", { autoAlpha: 1, scale: 0.8, yPercent: 9, transformOrigin: "50% 100%" });
       gsap.set(lines, { autoAlpha: 0, y: 32, filter: "blur(24px)" });
       gsap.set(".hero-title", { visibility: "visible" });
       gsap.set(intro, { autoAlpha: 0, y: 20, filter: "blur(16px)" });
@@ -137,22 +136,22 @@ export default function SiteExperience() {
       let reveal = 0.15;
       /* Loading: the mark comes into focus letter by letter, then the paper lifts away. */
       if (loader && letters.length) {
-        tl.to(letters, { autoAlpha: 1, y: 0, filter: "blur(0px)", duration: 0.8, stagger: 0.055 }, 0)
-          .to(letters, { autoAlpha: 0, y: -40, filter: "blur(14px)", duration: 0.42, stagger: 0.03, ease: "power2.in" }, 1.0)
-          .to(".loader-panel", { scaleY: 0, duration: 0.9, ease: "expo.inOut" }, 1.12)
-          .call(() => { loader.classList.remove("is-running"); }, [], 2.05);
-        reveal = 1.4;
+        tl.to(letters, { autoAlpha: 1, y: 0, filter: "blur(0px)", duration: 0.7, stagger: 0.05 }, 0)
+          .to(letters, { autoAlpha: 0, filter: "blur(24px)", duration: 0.5, stagger: 0.06, ease: "power2.in" }, 0.85)
+          .to(".loader-panel", { scaleY: 0, duration: 0.85, ease: "expo.inOut" }, 1.0)
+          .call(() => { loader.classList.remove("is-running"); }, [], 1.9);
+        reveal = 1.15;
       }
       tl.call(() => { html.classList.remove("is-loading"); lenis?.start(); }, [], reveal)
-        .to(".hero-bg", { scale: 1, autoAlpha: 1, duration: 2.2 }, reveal - 0.2)
-        .to(lines, { autoAlpha: 1, y: 0, filter: "blur(0px)", duration: 1.2, stagger: 0.12, clearProps: "filter" }, reveal + 0.1)
-        .to(intro, { autoAlpha: 1, y: 0, filter: "blur(0px)", duration: 1.0, stagger: 0.07, clearProps: "filter" }, reveal + 0.4)
-        .to(head, { autoAlpha: 1, y: 0, duration: 1.0, clearProps: "transform,opacity,visibility" }, reveal + 0.5)
-        .fromTo(".hero-underline", { scaleX: 0 }, { scaleX: 1, duration: 1.1, ease: "expo.inOut" }, reveal + 0.75);
+        .to(".hero-bg", { scale: 1, yPercent: 0, duration: 1.45, ease: "expo.out", clearProps: "transform" }, reveal - 0.1)
+        .to(lines, { autoAlpha: 1, y: 0, filter: "blur(0px)", duration: 1.1, stagger: 0.12, clearProps: "filter" }, reveal + 0.55)
+        .to(intro, { autoAlpha: 1, y: 0, filter: "blur(0px)", duration: 0.9, stagger: 0.07, clearProps: "filter" }, reveal + 0.8)
+        .to(head, { autoAlpha: 1, y: 0, duration: 0.9, clearProps: "transform,opacity,visibility" }, reveal + 0.85)
+        .fromTo(".hero-underline", { scaleX: 0 }, { scaleX: 1, duration: 1.0, ease: "expo.inOut" }, reveal + 1.05);
 
       /* Hero recedes as you leave it; the field drifts a little slower than the words. */
       gsap.to(".hero-inner", { yPercent: -10, ease: "none", scrollTrigger: { trigger: ".hero", start: "top top", end: "bottom top", scrub: true } });
-      gsap.to(".hero-field", { yPercent: 10, ease: "none", scrollTrigger: { trigger: ".hero", start: "top top", end: "bottom top", scrub: true } });
+      gsap.to(".hero-scene-wrap", { yPercent: 10, ease: "none", scrollTrigger: { trigger: ".hero", start: "top top", end: "bottom top", scrub: true } });
 
       /* ---------- Headlines: masked line rise. ---------- */
       gsap.utils.toArray<HTMLElement>("[data-split]").forEach((el) => {
@@ -242,7 +241,7 @@ export default function SiteExperience() {
 
     <main id="main">
       <section id="top" className="hero" data-theme="light">
-        <div className="hero-bg" aria-hidden="true"><HeroField reduced={reduced} /><div className="hero-blur hero-blur-3" /><div className="hero-blur hero-blur-2" /><div className="hero-blur hero-blur-1" /><div className="hero-fade" /></div>
+        <div className="hero-bg" aria-hidden="true"><div className="hero-scene-wrap"><HeroScene reduced={reduced} /></div><div className="hero-blur hero-blur-3" /><div className="hero-blur hero-blur-2" /><div className="hero-blur hero-blur-1" /><div className="hero-fade" /></div>
         <div className="container hero-inner">
           <div className="hero-main">
             <div className="hero-kicker" data-intro><span className="status-pip" /> IDEAS INTO SYSTEMS. SYSTEMS INTO PRODUCTS.</div>
