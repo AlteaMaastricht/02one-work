@@ -9,6 +9,8 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { SplitText } from "gsap/SplitText";
 import Lenis from "lenis";
 
+import HeroField from "./hero-field";
+
 const ZeroOneScene = dynamic(() => import("./zero-one-scene"), { ssr: false });
 
 const projects = [
@@ -29,8 +31,8 @@ const chapters = [
 /* Two themes, one change: drafting paper for the idea, ink once the system starts working.
    Keep in sync with the theme sets in globals.css. */
 const THEMES = {
-  light: { "--bg": "#e6e9ef", "--fg": "#121b3d", "--muted": "#475073", "--dim": "#5f6889", "--rule": "rgba(18,27,61,0.16)", "--accent": "#bf6f00", "--btn-bg": "#121b3d", "--btn-fg": "#e6e9ef" },
-  dark: { "--bg": "#121b3d", "--fg": "#e9ecf4", "--muted": "#a9b1cc", "--dim": "#838cab", "--rule": "rgba(233,236,244,0.14)", "--accent": "#f5a524", "--btn-bg": "#f5a524", "--btn-fg": "#121b3d" },
+  light: { "--bg": "#f5f4f0", "--fg": "#111111", "--muted": "#57544e", "--dim": "#6f6b63", "--rule": "rgba(17,17,17,0.12)", "--accent": "#b86a00", "--btn-bg": "#111111", "--btn-fg": "#f5f4f0" },
+  dark: { "--bg": "#141311", "--fg": "#f5f4f0", "--muted": "#b2aea5", "--dim": "#8e8a81", "--rule": "rgba(245,244,240,0.13)", "--accent": "#f5a524", "--btn-bg": "#f5a524", "--btn-fg": "#111111" },
 };
 
 const MAP_NODES: [number, number, number][] = [[64, 70, 4], [128, 48, 3], [196, 92, 7], [150, 150, 3], [86, 186, 4], [236, 200, 3], [300, 132, 7], [352, 70, 3], [404, 160, 4], [460, 96, 3], [382, 218, 7], [180, 226, 3], [262, 40, 3], [470, 210, 4]];
@@ -126,19 +128,23 @@ export default function SiteExperience() {
       (window as unknown as { __introStarted?: boolean }).__introStarted = true;
       const lines = node.querySelectorAll(".hero-line-inner");
       const intro = node.querySelectorAll("[data-intro]");
-      gsap.set(lines, { yPercent: 112 });
+      /* As in the reference: the field grows into place while the words come into focus. */
+      gsap.set(".hero-bg", { scale: 0.86, autoAlpha: 0 });
+      gsap.set(lines, { autoAlpha: 0, y: 32, filter: "blur(24px)" });
       gsap.set(".hero-title", { visibility: "visible" });
-      gsap.set(intro, { autoAlpha: 0, y: 18 });
+      gsap.set(intro, { autoAlpha: 0, y: 20, filter: "blur(16px)" });
       gsap.set(head, { autoAlpha: 0, y: -12 });
       document.documentElement.classList.remove("motion");
-      gsap.timeline({ delay: 0.2, defaults: { ease: "expo.out" } })
-        .to(lines, { yPercent: 0, duration: 1.6, stagger: 0.13 })
-        .to(intro, { autoAlpha: 1, y: 0, duration: 1.2, stagger: 0.07, ease: "power3.out" }, 0.55)
-        .to(head, { autoAlpha: 1, y: 0, duration: 1.1, clearProps: "transform,opacity,visibility" }, 0.7)
-        .fromTo(".hero-underline", { scaleX: 0 }, { scaleX: 1, duration: 1.2, ease: "expo.inOut" }, 0.95);
+      gsap.timeline({ delay: 0.15, defaults: { ease: "expo.out" } })
+        .to(".hero-bg", { scale: 1, autoAlpha: 1, duration: 2.4 }, 0)
+        .to(lines, { autoAlpha: 1, y: 0, filter: "blur(0px)", duration: 1.3, stagger: 0.12, clearProps: "filter" }, 0.3)
+        .to(intro, { autoAlpha: 1, y: 0, filter: "blur(0px)", duration: 1.1, stagger: 0.08, clearProps: "filter" }, 0.65)
+        .to(head, { autoAlpha: 1, y: 0, duration: 1.1, clearProps: "transform,opacity,visibility" }, 0.8)
+        .fromTo(".hero-underline", { scaleX: 0 }, { scaleX: 1, duration: 1.2, ease: "expo.inOut" }, 1.0);
 
-      /* Hero recedes as you leave it. */
+      /* Hero recedes as you leave it; the field drifts a little slower than the words. */
       gsap.to(".hero-inner", { yPercent: -10, ease: "none", scrollTrigger: { trigger: ".hero", start: "top top", end: "bottom top", scrub: true } });
+      gsap.to(".hero-field", { yPercent: 10, ease: "none", scrollTrigger: { trigger: ".hero", start: "top top", end: "bottom top", scrub: true } });
 
       /* ---------- Headlines: masked line rise. ---------- */
       gsap.utils.toArray<HTMLElement>("[data-split]").forEach((el) => {
@@ -227,14 +233,15 @@ export default function SiteExperience() {
 
     <main id="main">
       <section id="top" className="hero" data-theme="light">
+        <div className="hero-bg" aria-hidden="true"><HeroField reduced={reduced} /><div className="hero-blur hero-blur-3" /><div className="hero-blur hero-blur-2" /><div className="hero-blur hero-blur-1" /><div className="hero-fade" /></div>
         <div className="container hero-inner">
           <div className="hero-main">
             <div className="hero-kicker" data-intro><span className="status-pip" /> IDEAS INTO SYSTEMS. SYSTEMS INTO PRODUCTS.</div>
             <h1 className="hero-title"><span className="hero-line"><span className="hero-line-inner">FROM ZERO</span></span><span className="hero-line hero-line-two"><span className="hero-line-inner">TO <i>ONE</i><b>.</b></span><span className="hero-underline" aria-hidden="true" /></span></h1>
             <p className="hero-copy" data-intro>We turn complex problems into <em>intelligent products.</em></p>
             <div className="hero-actions" data-intro><a className="button button-primary" href="#work">Explore selected work <ArrowDown size={16} /></a><a className="button button-outline" href="#contact">Start a conversation <ArrowUpRight size={16} /></a></div>
-            <div className="hero-aside" data-intro><span className="micro-label">WHAT WE BUILD</span><p>AI agents / Applied intelligence / Decision systems / Automation</p></div>
           </div>
+          <div className="hero-aside" data-intro><span className="micro-label">WHAT WE BUILD</span><p>AI agents / Applied intelligence / Decision systems / Automation</p></div>
         </div>
         <div className="container"><div className="hero-footer" data-intro><span>APPLIED AI · ENGINEERING · SYSTEMS</span><span>SCROLL TO EXPLORE <ArrowDown size={13} /></span><span>MAASTRICHT / NL</span></div></div>
       </section>
