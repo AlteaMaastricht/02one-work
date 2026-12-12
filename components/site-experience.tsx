@@ -9,9 +9,6 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { SplitText } from "gsap/SplitText";
 import Lenis from "lenis";
 
-import StepPlot from "./step-plot";
-import LoopFigure from "./loop-figure";
-
 const ZeroOneScene = dynamic(() => import("./zero-one-scene"), { ssr: false });
 
 const projects = [
@@ -137,11 +134,11 @@ export default function SiteExperience() {
       gsap.timeline({ delay: 0.2, defaults: { ease: "expo.out" } })
         .to(lines, { yPercent: 0, duration: 1.6, stagger: 0.13 })
         .to(intro, { autoAlpha: 1, y: 0, duration: 1.2, stagger: 0.07, ease: "power3.out" }, 0.55)
-        .to(head, { autoAlpha: 1, y: 0, duration: 1.1, clearProps: "transform,opacity,visibility" }, 0.7);
+        .to(head, { autoAlpha: 1, y: 0, duration: 1.1, clearProps: "transform,opacity,visibility" }, 0.7)
+        .fromTo(".hero-underline", { scaleX: 0 }, { scaleX: 1, duration: 1.2, ease: "expo.inOut" }, 0.95);
 
       /* Hero recedes as you leave it. */
       gsap.to(".hero-inner", { yPercent: -10, ease: "none", scrollTrigger: { trigger: ".hero", start: "top top", end: "bottom top", scrub: true } });
-      gsap.to(".hero-art", { autoAlpha: 0.15, scale: 0.92, ease: "none", scrollTrigger: { trigger: ".hero", start: "20% top", end: "bottom top", scrub: true } });
 
       /* ---------- Headlines: masked line rise. ---------- */
       gsap.utils.toArray<HTMLElement>("[data-split]").forEach((el) => {
@@ -231,16 +228,25 @@ export default function SiteExperience() {
     <main id="main">
       <section id="top" className="hero" data-theme="light">
         <div className="container hero-inner">
-          <div className="hero-head">
-            <div className="hero-art" aria-hidden="true"><StepPlot /></div>
+          <div className="hero-main">
             <div className="hero-kicker" data-intro><span className="status-pip" /> IDEAS INTO SYSTEMS. SYSTEMS INTO PRODUCTS.</div>
-            <h1 className="hero-title"><span className="hero-line"><span className="hero-line-inner">FROM ZERO</span></span><span className="hero-line hero-line-two"><span className="hero-line-inner">TO <i>ONE</i><b>.</b></span></span></h1>
-          </div>
-          <div className="hero-bottom">
+            <h1 className="hero-title"><span className="hero-line"><span className="hero-line-inner">FROM ZERO</span></span><span className="hero-line hero-line-two"><span className="hero-line-inner">TO <i>ONE</i><b>.</b></span><span className="hero-underline" aria-hidden="true" /></span></h1>
             <p className="hero-copy" data-intro>We turn complex problems into <em>intelligent products.</em></p>
+            <div className="hero-actions" data-intro><a className="button button-primary" href="#work">Explore selected work <ArrowDown size={16} /></a><a className="button button-outline" href="#contact">Start a conversation <ArrowUpRight size={16} /></a></div>
+          </div>
+          <div className="hero-side">
+            <div className="hero-art" aria-hidden="true" data-intro>
+              <div className="orbit-stage">
+                <div className="hero-orbit hero-orbit-a"><span /><i /><b /></div>
+                <div className="hero-orbit hero-orbit-b"><span /><i /></div>
+                <div className="hero-core"><div className="hero-core-inner">02<span>/</span>1</div></div>
+              </div>
+              <div className="hero-art-label label-top">FIG. 001 <span>—</span> INITIAL CONDITION</div>
+              <div className="hero-art-label label-bottom">POTENTIAL / UNDEFINED</div>
+              <div className="hero-coordinates">51° 11′ N<br />05° 46′ E</div>
+            </div>
             <div className="hero-aside" data-intro><span className="micro-label">WHAT WE BUILD</span><p>AI agents / Applied intelligence / Decision systems / Automation</p></div>
           </div>
-          <div className="hero-actions" data-intro><a className="button button-primary" href="#work">Explore selected work <ArrowDown size={16} /></a><a className="text-arrow" href="#contact">Start a conversation <ArrowUpRight size={16} /></a></div>
         </div>
         <div className="container"><div className="hero-footer" data-intro><span>APPLIED AI · ENGINEERING · SYSTEMS</span><span>SCROLL TO EXPLORE <ArrowDown size={13} /></span><span>MAASTRICHT / NL</span></div></div>
       </section>
@@ -320,9 +326,17 @@ export default function SiteExperience() {
 
       <section id="contact" className="contact" data-theme="dark">
         <div className="container contact-inner">
-          <div className="contact-top"><span className="section-eyebrow" data-fade>06 / OPEN THE LOOP</span><div className="contact-figure" data-fade><LoopFigure triggerId="contact-cta" /></div></div>
-          <h2 className="contact-title" data-split>Have a real problem<br />worth building <span className="nowrap">for<span className="accent">?</span></span></h2>
-          <div className="contact-body" data-fade><p>Interested in applied AI, agentic workflows and data-driven software that creates practical value. Let&apos;s make something useful.</p><a id="contact-cta" className="button button-primary" href="mailto:arthur.altea@gmail.com">Start a conversation <ArrowUpRight size={16} /></a></div>
+          <div className="contact-grid">
+            <span className="section-eyebrow contact-eyebrow" data-fade>06 / OPEN THE LOOP</span>
+            <h2 className="contact-title" data-split>Have a real problem<br />worth building <span className="nowrap">for<span className="accent">?</span></span></h2>
+            <p className="contact-copy" data-fade>Interested in applied AI, agentic workflows and data-driven software that creates practical value. Let&apos;s make something useful.</p>
+            <div className="contact-links" data-fade>
+              <a className="is-primary" href="mailto:arthur.altea@gmail.com">Email <ArrowUpRight /></a>
+              <a href="https://www.linkedin.com/in/arthur-maars/" target="_blank" rel="noopener noreferrer">LinkedIn <ArrowUpRight /></a>
+              <a href="https://github.com/AlteaMaastricht" target="_blank" rel="noopener noreferrer">GitHub <ArrowUpRight /></a>
+              <a href="https://tenders.02one.work/" target="_blank" rel="noopener noreferrer">SuitBid <ArrowUpRight /></a>
+            </div>
+          </div>
           <div className="contact-meta"><a href="mailto:arthur.altea@gmail.com"><Mail size={15} /> ARTHUR.ALTEA@GMAIL.COM</a><span>MAASTRICHT / NL</span></div>
         </div>
       </section>
