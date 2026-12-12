@@ -173,31 +173,33 @@ const pointFrag = /* glsl */ `
   void main(){
     float d = length(gl_PointCoord - 0.5);
     float core = smoothstep(0.15, 0.09, d);
-    float halo = smoothstep(0.5, 0.0, d); halo = halo * halo * 0.42;
+    float halo = smoothstep(0.5, 0.0, d); halo = halo * halo * 0.6;
     float a = (core + halo) * vAlpha;
     if (a < 0.004) discard;
-    gl_FragColor = vec4(mix(uColor, uCore, core * 0.55), a);
+    gl_FragColor = vec4(mix(uColor, uCore, core), a);
   }`;
 const lineVert = /* glsl */ `
   attribute float aAlpha; varying float vAlpha;
   void main(){ vAlpha = aAlpha; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
 const lineFrag = /* glsl */ `
   uniform vec3 uColor; uniform float uOpacity; varying float vAlpha;
-  void main(){ gl_FragColor = vec4(uColor, vAlpha * uOpacity); }`;
+  void main(){ gl_FragColor = vec4(uColor, min(1.0, vAlpha * uOpacity * 1.8)); }`;
 
-const SIGNAL = new THREE.Color("#f5a524");
-const CORE = new THREE.Color("#fff3dc");
+/* Drawn on paper: ink cores with an amber halo, amber-brown threads between them. */
+const SIGNAL = new THREE.Color("#f0a020");
+const CORE = new THREE.Color("#1a1713");
+const THREAD = new THREE.Color("#a86200");
 
 function pointMaterial() {
   return new THREE.ShaderMaterial({
-    vertexShader: pointVert, fragmentShader: pointFrag, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    vertexShader: pointVert, fragmentShader: pointFrag, transparent: true, depthWrite: false, blending: THREE.NormalBlending,
     uniforms: { uScale: { value: 18 }, uColor: { value: SIGNAL.clone() }, uCore: { value: CORE.clone() } },
   });
 }
 function lineMaterial(opacity: number) {
   return new THREE.ShaderMaterial({
-    vertexShader: lineVert, fragmentShader: lineFrag, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-    uniforms: { uColor: { value: SIGNAL.clone() }, uOpacity: { value: opacity } },
+    vertexShader: lineVert, fragmentShader: lineFrag, transparent: true, depthWrite: false, blending: THREE.NormalBlending,
+    uniforms: { uColor: { value: THREAD.clone() }, uOpacity: { value: opacity } },
   });
 }
 function lineGeometry(edges: Edge[]) {
