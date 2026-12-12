@@ -5,8 +5,9 @@ A Next.js App Router portfolio and applied-AI studio site. Editorial typography 
 ## Stack
 - Next.js App Router + React + TypeScript
 - Tailwind CSS v4 (PostCSS integration)
-- GSAP + ScrollTrigger for scroll-led motion
-- Three.js + React Three Fiber + Drei for the 02 → ONE transformation
+- GSAP + ScrollTrigger + SplitText for scroll-led motion, Lenis for smooth wheel scrolling (desktop only)
+- Three.js + React Three Fiber with custom shaders for the 02 → ONE transformation
+- Archivo (variable width) and Geist Mono, self-hosted via Fontsource + `next/font/local`
 - Lucide React icons
 
 ## Local development
