@@ -9,6 +9,9 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { SplitText } from "gsap/SplitText";
 import Lenis from "lenis";
 
+import StepPlot from "./step-plot";
+import LoopFigure from "./loop-figure";
+
 const ZeroOneScene = dynamic(() => import("./zero-one-scene"), { ssr: false });
 
 const projects = [
@@ -26,10 +29,11 @@ const chapters = [
   { n: "04", label: "MAKE IT REAL", title: <>From zero<br />to one<span className="accent">.</span></>, copy: "Not another concept deck. A working product: tested, useful and ready to evolve. The point is not to describe the possible. It is to build it." },
 ];
 
-/* Theme tokens the page scrubs between: the page is dark until the "1" is formed, then it switches on. */
+/* Two themes, one change: drafting paper for the idea, ink once the system starts working.
+   Keep in sync with the theme sets in globals.css. */
 const THEMES = {
-  dark: { "--bg": "#0b0c0a", "--fg": "#eceee6", "--muted": "#a4aa9b", "--dim": "#7d8476", "--rule": "rgba(236,238,230,0.14)", "--accent": "#c8f169", "--panel": "#131510" },
-  light: { "--bg": "#ecede6", "--fg": "#0d0f0b", "--muted": "#4b5145", "--dim": "#646a5d", "--rule": "rgba(13,15,11,0.17)", "--accent": "#3f5b1e", "--panel": "#e1e3d9" },
+  light: { "--bg": "#e6e9ef", "--fg": "#121b3d", "--muted": "#475073", "--dim": "#5f6889", "--rule": "rgba(18,27,61,0.16)", "--accent": "#bf6f00", "--btn-bg": "#121b3d", "--btn-fg": "#e6e9ef" },
+  dark: { "--bg": "#121b3d", "--fg": "#e9ecf4", "--muted": "#a9b1cc", "--dim": "#838cab", "--rule": "rgba(233,236,244,0.14)", "--accent": "#f5a524", "--btn-bg": "#f5a524", "--btn-fg": "#121b3d" },
 };
 
 const MAP_NODES: [number, number, number][] = [[64, 70, 4], [128, 48, 3], [196, 92, 7], [150, 150, 3], [86, 186, 4], [236, 200, 3], [300, 132, 7], [352, 70, 3], [404, 160, 4], [460, 96, 3], [382, 218, 7], [180, 226, 3], [262, 40, 3], [470, 210, 4]];
@@ -110,12 +114,16 @@ export default function SiteExperience() {
         return;
       }
 
-      /* ---------- The page switches on: dark (zero) → light (one) → dark (open the loop). ---------- */
+      /* ---------- One change of colour: paper → ink as the principle begins, then it stays. ---------- */
       /* A timed switch at a threshold (not a scrub), so the page never rests in a muddy in-between. */
       node.classList.add("flip-ready");
-      gsap.set(node, THEMES.dark);
-      const setTheme = (t: keyof typeof THEMES) => gsap.to(node, { ...THEMES[t], duration: 0.9, ease: "power2.inOut", overwrite: true });
-      ScrollTrigger.create({ trigger: "#work", start: "top 55%", endTrigger: "#contact", end: "top 55%", onToggle: (self) => setTheme(self.isActive ? "light" : "dark") });
+      gsap.set(node, THEMES.light);
+      const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+      const setTheme = (t: keyof typeof THEMES) => {
+        if (meta) meta.content = THEMES[t]["--bg"];
+        gsap.to(node, { ...THEMES[t], duration: 0.9, ease: "power2.inOut", overwrite: true });
+      };
+      ScrollTrigger.create({ trigger: "#principle", start: "top 62%", endTrigger: document.documentElement, end: "bottom top", onToggle: (self) => setTheme(self.isActive ? "dark" : "light") });
 
       /* ---------- Hero: one orchestrated entrance. ---------- */
       (window as unknown as { __introStarted?: boolean }).__introStarted = true;
@@ -182,8 +190,6 @@ export default function SiteExperience() {
         tl.from(card.querySelectorAll(".project-info > *, .project-source"), { autoAlpha: 0, y: 14, duration: 0.9, stagger: 0.05, ease: "power3.out" }, 0.55);
       });
 
-      /* ---------- Contact: the loop closes, dot by dot. ---------- */
-      gsap.from(".contact-orbit circle", { autoAlpha: 0, duration: 0.5, stagger: 0.022, ease: "power1.out", scrollTrigger: { trigger: "#contact", start: "top 65%", once: true } });
     }, node);
 
     document.fonts?.ready.then(() => ScrollTrigger.refresh());
@@ -211,7 +217,7 @@ export default function SiteExperience() {
 
   return <div ref={root} className="site-shell">
     <a className="skip-link" href="#main">Skip to content</a>
-    <header ref={header} className="site-header" data-theme="dark">
+    <header ref={header} className="site-header" data-theme="light">
       <div className="container header-inner">
         <a className="brand" href="#top" aria-label="02/ONE home" onClick={close}><span className="brand-symbol">02</span><span className="brand-slash">/</span><span>ONE</span><span className="brand-period">.</span></a>
         <div className="header-note">INDEPENDENT APPLIED AI STUDIO</div>
@@ -223,28 +229,23 @@ export default function SiteExperience() {
     </header>
 
     <main id="main">
-      <section id="top" className="hero" data-theme="dark">
-        <div className="hero-art" aria-hidden="true">
-          <div className="hero-blueprint" />
-          <div className="hero-canvas"><ZeroOneScene mode="hero" reduced={reduced} /></div>
-          <div className="hero-core-inner" data-intro>02<span>/</span>1</div>
-          <div className="hero-art-label label-top" data-intro>FIG. 001 <span>—</span> INITIAL CONDITION</div>
-          <div className="hero-art-label label-bottom" data-intro>POTENTIAL / UNDEFINED</div>
-          <div className="hero-coordinates" data-intro>51° 11′ N<br />05° 46′ E</div>
-        </div>
+      <section id="top" className="hero" data-theme="light">
         <div className="container hero-inner">
-          <div className="hero-kicker" data-intro><span className="status-pip" /> IDEAS INTO SYSTEMS. SYSTEMS INTO PRODUCTS.</div>
-          <h1 className="hero-title"><span className="hero-line"><span className="hero-line-inner">FROM ZERO</span></span><span className="hero-line hero-line-two"><span className="hero-line-inner">TO <i>ONE</i><b>.</b></span></span></h1>
+          <div className="hero-head">
+            <div className="hero-art" aria-hidden="true"><StepPlot /></div>
+            <div className="hero-kicker" data-intro><span className="status-pip" /> IDEAS INTO SYSTEMS. SYSTEMS INTO PRODUCTS.</div>
+            <h1 className="hero-title"><span className="hero-line"><span className="hero-line-inner">FROM ZERO</span></span><span className="hero-line hero-line-two"><span className="hero-line-inner">TO <i>ONE</i><b>.</b></span></span></h1>
+          </div>
           <div className="hero-bottom">
             <p className="hero-copy" data-intro>We turn complex problems into <em>intelligent products.</em></p>
             <div className="hero-aside" data-intro><span className="micro-label">WHAT WE BUILD</span><p>AI agents / Applied intelligence / Decision systems / Automation</p></div>
           </div>
-          <div className="hero-actions" data-intro><a className="button button-lime" href="#work">Explore selected work <ArrowDown size={16} /></a><a className="text-arrow" href="#contact">Start a conversation <ArrowUpRight size={16} /></a></div>
+          <div className="hero-actions" data-intro><a className="button button-primary" href="#work">Explore selected work <ArrowDown size={16} /></a><a className="text-arrow" href="#contact">Start a conversation <ArrowUpRight size={16} /></a></div>
         </div>
         <div className="container"><div className="hero-footer" data-intro><span>APPLIED AI · ENGINEERING · SYSTEMS</span><span>SCROLL TO EXPLORE <ArrowDown size={13} /></span><span>MAASTRICHT / NL</span></div></div>
       </section>
 
-      <section className="manifesto section" data-theme="dark">
+      <section className="manifesto section" data-theme="light">
         <div className="container">
           <SectionIndex left="01 / THE POINT OF VIEW" right="THINK CLEAR. BUILD REAL." />
           <div className="manifesto-grid">
@@ -278,7 +279,7 @@ export default function SiteExperience() {
         <div className="container"><div className="principle-outro" data-fade><span className="outro-mark">02<span>/</span>ONE</span><p>Less talk about the possible.<br /><strong>More proof in what works.</strong></p><a href="#work">See the work <ArrowUpRight size={15} /></a></div></div>
       </section>
 
-      <section id="work" className="work section" data-theme="light">
+      <section id="work" className="work section" data-theme="dark">
         <div className="container">
           <SectionIndex left="03 / SELECTED WORK" right="BUILT, TESTED, ITERATED." />
           <div className="work-heading"><h2 className="display" data-split>Proof of work<span className="accent">.</span></h2><p data-fade>A selection of independent and academic projects. Clear problem definitions, measurable behaviour and software that can be tested.</p></div>
@@ -292,7 +293,7 @@ export default function SiteExperience() {
         </div>
       </section>
 
-      <section id="about" className="about section" data-theme="light">
+      <section id="about" className="about section" data-theme="dark">
         <div className="container">
           <SectionIndex left="04 / THE BUILDER" right="BUSINESS ANALYTICS × APPLIED AI" />
           <div className="about-grid">
@@ -305,7 +306,7 @@ export default function SiteExperience() {
         </div>
       </section>
 
-      <section className="toolkit section" data-theme="light">
+      <section className="toolkit section" data-theme="dark">
         <div className="container">
           <SectionIndex left="05 / TOOLKIT" right="THE RIGHT TOOL FOR THE PROBLEM." />
           <div className="toolkit-grid" data-rules>
@@ -318,12 +319,10 @@ export default function SiteExperience() {
       </section>
 
       <section id="contact" className="contact" data-theme="dark">
-        <div className="contact-orbit" aria-hidden="true">
-          <svg viewBox="-100 -100 200 200">{Array.from({ length: 72 }, (_, i) => { const a = Math.PI / 2 + (i / 72) * Math.PI * 2; return <circle key={i} cx={(Math.cos(a) * 68).toFixed(2)} cy={(-Math.sin(a) * 92).toFixed(2)} r={i % 9 === 0 ? 1.5 : 0.95} />; })}</svg>
-          <span>02</span><i />
-        </div>
         <div className="container contact-inner">
-          <div className="contact-content"><span className="section-eyebrow" data-fade>06 / OPEN THE LOOP</span><h2 className="display" data-split>Have a real problem<br />worth building for<span className="accent">?</span></h2><div data-fade><p>Interested in applied AI, agentic workflows and data-driven software that creates practical value. Let&apos;s make something useful.</p><a className="button button-lime" href="mailto:arthur.altea@gmail.com">Start a conversation <ArrowUpRight size={16} /></a></div></div>
+          <div className="contact-top"><span className="section-eyebrow" data-fade>06 / OPEN THE LOOP</span><div className="contact-figure" data-fade><LoopFigure triggerId="contact-cta" /></div></div>
+          <h2 className="contact-title" data-split>Have a real problem<br />worth building <span className="nowrap">for<span className="accent">?</span></span></h2>
+          <div className="contact-body" data-fade><p>Interested in applied AI, agentic workflows and data-driven software that creates practical value. Let&apos;s make something useful.</p><a id="contact-cta" className="button button-primary" href="mailto:arthur.altea@gmail.com">Start a conversation <ArrowUpRight size={16} /></a></div>
           <div className="contact-meta"><a href="mailto:arthur.altea@gmail.com"><Mail size={15} /> ARTHUR.ALTEA@GMAIL.COM</a><span>MAASTRICHT / NL</span></div>
         </div>
       </section>
