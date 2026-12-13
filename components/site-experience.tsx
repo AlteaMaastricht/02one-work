@@ -282,7 +282,6 @@ export default function SiteExperience() {
             {chapters.map((c) => <article className="story-chapter" key={c.n}><div className="chapter-body"><div className="chapter-meta"><span>{c.n}</span><span>{c.label}</span></div><h3>{c.title}</h3><p>{c.copy}</p></div></article>)}
           </div>
         </div>
-        <div className="container"><div className="principle-outro" data-fade><span className="outro-mark">02<span>/</span>ONE</span><p>Less talk about the possible.<br /><strong>More proof in what works.</strong></p><a href="#work">See the work <ArrowUpRight size={15} /></a></div></div>
       </section>
 
       <section id="work" className="work section" data-theme="light">
