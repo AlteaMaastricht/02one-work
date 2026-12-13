@@ -25,9 +25,9 @@ export const metadata: Metadata = {
   description: "An independent applied AI engineering studio. Turning complex problems into intelligent products, agents and software that works.",
   applicationName: "02/ONE",
   alternates: { canonical: "/" },
-  openGraph: { type: "website", url: "https://02one.work", siteName: "02/ONE", title: "02/ONE — From zero to one", description: "Ideas into systems. Systems into products.", images: [{ url: "/og-image.png", width: 1200, height: 630, type: "image/png", alt: "02/ONE — From zero to one" }] },
-  twitter: { card: "summary_large_image", title: "02/ONE — From zero to one", description: "Ideas into systems. Systems into products.", images: ["/og-image.png"] },
-  robots: { index: true, follow: true },
+  openGraph: { type: "website", url: "https://02one.work", siteName: "02/ONE", title: "02/ONE — From zero to one", description: "Ideas into systems. Systems into products.", images: [{ url: "/og-image.svg", width: 1200, height: 630, alt: "02/ONE — From zero to one" }] },
+  twitter: { card: "summary_large_image", title: "02/ONE — From zero to one", description: "Ideas into systems. Systems into products.", images: ["/og-image.svg"] },
+  icons: { icon: "/favicon.svg" }, robots: { index: true, follow: true },
 };
 export const viewport: Viewport = { themeColor: "#f5f4f0", colorScheme: "light" };
 
@@ -37,7 +37,7 @@ const bootScript = `(function(d,w){var e=d.documentElement;e.classList.add('js')
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" data-scroll-behavior="smooth" className={`${archivo.variable} ${geistMono.variable}`} suppressHydrationWarning>
+    <html lang="en" className={`${archivo.variable} ${geistMono.variable}`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: bootScript }} />
       </head>

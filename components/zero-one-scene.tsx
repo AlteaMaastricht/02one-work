@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { MutableRefObject } from "react";
-import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import { Canvas, useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 
 /* ------------------------------------------------------------------------------------------------
@@ -154,76 +154,30 @@ function buildField() {
 const FIELD = buildField();
 const EXTENTS: [number, number][] = [[4.4, 4.7], [5.2, 5.2], [4.9, 4.4], [2.9, 4.9]];
 
-type ParticleSample = { position: V3; alpha: number; size: number };
-const sample = (): ParticleSample => ({ position: [0, 0, 0], alpha: 0, size: 0 });
-const signed = (x: number) => (x - 0.5) * 2;
-
-/* Reuse the two endpoints for every particle in a frame. */
-function amberAt(f: number, p: (typeof FIELD.amb)[number], time: number, result: ParticleSample) {
-  const out = result.position;
+/* Amber dust per form. Returns alpha and size. */
+function amberAt(f: number, p: (typeof FIELD.amb)[number], time: number, out: V3): [number, number] {
+  const g = (x: number) => (x - 0.5) * 2;
   if (f === 0) {
-    if (p.d < 0.38) {
-      const r = Math.pow(p.a, 1.6) * 0.42,
-        th = p.b * Math.PI * 2,
-        ph = Math.acos(signed(p.c));
-      out[0] = Math.sin(ph) * Math.cos(th) * r;
-      out[1] = Math.sin(ph) * Math.sin(th) * r;
-      out[2] = Math.cos(ph) * r * 0.6;
-      result.alpha = 0.6;
-      result.size = 1.25;
-      return;
-    }
-    const u = p.u * Math.PI * 2 + time * (0.18 + p.k * 0.05),
-      tilt = -0.42 + p.k * 0.16,
-      rx = 2.05 + p.k * 0.15,
-      ry = 0.55 + p.k * 0.12;
-    const x = Math.cos(u) * rx + signed(p.a) * 0.08,
-      y = Math.sin(u) * ry + signed(p.b) * 0.06;
-    out[0] = x * Math.cos(tilt) - y * Math.sin(tilt);
-    out[1] = x * Math.sin(tilt) + y * Math.cos(tilt);
-    out[2] = Math.sin(u) * 0.9 + signed(p.c) * 0.08;
-    result.alpha = 0.45 + 0.45 * Math.max(0, Math.sin(u));
-    result.size = 0.95;
-    return;
+    if (p.d < 0.38) { const r = Math.pow(p.a, 1.6) * 0.42, th = p.b * Math.PI * 2, ph = Math.acos(g(p.c)); out[0] = Math.sin(ph) * Math.cos(th) * r; out[1] = Math.sin(ph) * Math.sin(th) * r; out[2] = Math.cos(ph) * r * 0.6; return [0.6, 1.25]; }
+    const u = p.u * Math.PI * 2 + time * (0.18 + p.k * 0.05), tilt = -0.42 + p.k * 0.16, rx = 2.05 + p.k * 0.15, ry = 0.55 + p.k * 0.12;
+    const x = Math.cos(u) * rx + g(p.a) * 0.08, y = Math.sin(u) * ry + g(p.b) * 0.06;
+    out[0] = x * Math.cos(tilt) - y * Math.sin(tilt); out[1] = x * Math.sin(tilt) + y * Math.cos(tilt); out[2] = Math.sin(u) * 0.9 + g(p.c) * 0.08;
+    return [0.45 + 0.45 * Math.max(0, Math.sin(u)), 0.95];
   }
   if (f === 1) {
-    const th = p.u * Math.PI * 2 + time * 0.05,
-      r = 1.2 + p.a * 1.5;
-    out[0] = Math.cos(th) * r * 1.05;
-    out[1] = Math.sin(th) * r * 0.95;
-    out[2] = signed(p.c) * 1.2;
-    result.alpha = p.d < 0.12 ? 0.8 : 0;
-    result.size = p.d < 0.04 ? 1.6 : 0.9;
-    return;
+    const th = p.u * Math.PI * 2 + time * 0.05, r = 1.2 + p.a * 1.5;
+    out[0] = Math.cos(th) * r * 1.05; out[1] = Math.sin(th) * r * 0.95; out[2] = g(p.c) * 1.2;
+    return [p.d < 0.12 ? 0.8 : 0, p.d < 0.04 ? 1.6 : 0.9];
   }
   if (f === 2) {
-    if (p.d < 0.6) {
-      const n = FIELD.nodes[p.node],
-        r = Math.pow(p.a, 2) * 0.13,
-        th = p.b * Math.PI * 2;
-      out[0] = n[0] + Math.cos(th) * r;
-      out[1] = n[1] + Math.sin(th) * r;
-      out[2] = n[2] + signed(p.c) * 0.05;
-      result.alpha = 0.32;
-      result.size = 0.8;
-      return;
-    }
-    const y = signed(p.u) * 2.0,
-      ph = y * 1.6 + time * 0.9 + p.k * 2.1;
-    out[0] = 1.15 + Math.sin(ph) * 0.45 + signed(p.a) * 0.06;
-    out[1] = y;
-    out[2] = Math.cos(ph) * 0.5;
-    result.alpha = 0.45;
-    result.size = 0.8;
-    return;
+    if (p.d < 0.6) { const n = FIELD.nodes[p.node], r = Math.pow(p.a, 2) * 0.13, th = p.b * Math.PI * 2; out[0] = n[0] + Math.cos(th) * r; out[1] = n[1] + Math.sin(th) * r; out[2] = n[2] + g(p.c) * 0.05; return [0.32, 0.8]; }
+    const y = g(p.u) * 2.0, ph = y * 1.6 + time * 0.9 + p.k * 2.1;
+    out[0] = 1.15 + Math.sin(ph) * 0.45 + g(p.a) * 0.06; out[1] = y; out[2] = Math.cos(ph) * 0.5;
+    return [0.45, 0.8];
   }
-  const y = signed(p.u) * 2.25,
-    ph = y * 1.9 - time * 0.8 + p.k * 2.09;
-  out[0] = Math.sin(ph) * (0.62 + p.k * 0.08) + signed(p.a) * 0.05;
-  out[1] = y;
-  out[2] = Math.cos(ph) * 0.55 + signed(p.b) * 0.05;
-  result.alpha = 0.5 + 0.4 * Math.max(0, Math.cos(ph));
-  result.size = 1;
+  const y = g(p.u) * 2.25, ph = y * 1.9 - time * 0.8 + p.k * 2.09;
+  out[0] = Math.sin(ph) * (0.62 + p.k * 0.08) + g(p.a) * 0.05; out[1] = y; out[2] = Math.cos(ph) * 0.55 + g(p.b) * 0.05;
+  return [0.5 + 0.4 * Math.max(0, Math.cos(ph)), 1.0];
 }
 
 /* ---------------------------------- shaders ---------------------------------- */
@@ -268,7 +222,7 @@ const AMBER = new THREE.Color("#ef8a1c").convertLinearToSRGB();
 
 function geo(count: number, attrs: [string, number][]) {
   const g = new THREE.BufferGeometry();
-  attrs.forEach(([n, s]) => g.setAttribute(n, new THREE.BufferAttribute(new Float32Array(count * s), s).setUsage(THREE.DynamicDrawUsage)));
+  attrs.forEach(([n, s]) => g.setAttribute(n, new THREE.BufferAttribute(new Float32Array(count * s), s)));
   return g;
 }
 const mat = (vertexShader: string, fragmentShader: string, color: THREE.Color) => new THREE.ShaderMaterial({
@@ -276,32 +230,14 @@ const mat = (vertexShader: string, fragmentShader: string, color: THREE.Color) =
   uniforms: { uScale: { value: 3 }, uColor: { value: color.clone() }, uHot: { value: AMBER.clone() } },
 });
 
-const LIGHT = new THREE.Vector3(-0.45, 0.6, 0.66).normalize();
-const SWING = [0.34, 0.22, 0.24, 0.42];
+const pointer = { x: 0, y: 0 };
+if (typeof window !== "undefined") {
+  window.addEventListener("pointermove", (e) => { pointer.x = (e.clientX / window.innerWidth) * 2 - 1; pointer.y = -((e.clientY / window.innerHeight) * 2 - 1); }, { passive: true });
+}
 
-type SceneProps = {
-  progress: MutableRefObject<number>;
-  reduced: boolean;
-  visible: boolean;
-  chapter: number;
-};
+type Mode = "hero" | "story";
 
-function Sculpture({ progress, reduced, visible, chapter, stipple }: SceneProps & { stipple: number }) {
-  const pointer = useRef({ x: 0, y: 0 });
-  const invalidate = useThree((state) => state.invalidate);
-  useEffect(() => {
-    if (visible && reduced) invalidate();
-  }, [visible, reduced, chapter, invalidate]);
-
-  useEffect(() => {
-    if (!visible || reduced || !matchMedia("(pointer: fine)").matches) return;
-    const move = (event: PointerEvent) => {
-      pointer.current.x = (event.clientX / window.innerWidth) * 2 - 1;
-      pointer.current.y = 1 - (event.clientY / window.innerHeight) * 2;
-    };
-    window.addEventListener("pointermove", move, { passive: true });
-    return () => window.removeEventListener("pointermove", move);
-  }, [visible, reduced]);
+function Sculpture({ progress, reduced, stipple }: { progress?: MutableRefObject<number>; reduced: boolean; stipple: number }) {
   const group = useRef<THREE.Group>(null);
   const res = useMemo(() => {
     const rnd = prng(41);
@@ -310,7 +246,7 @@ function Sculpture({ progress, reduced, visible, chapter, stipple }: SceneProps 
       let a = rnd(), b = rnd(); if (a + b > 1) { a = 1 - a; b = 1 - b; }
       bary.set([1 - a - b, a, b], i * 3); shade[i] = 0.35 + 0.65 * rnd();
     }
-    const buffers = {
+    return {
       lines: geo(T * 6, [["position", 3], ["aAlpha", 1]]),
       dots: geo(T * 3, [["position", 3], ["aSize", 1], ["aAlpha", 1], ["aHot", 1]]),
       stip: geo(T * stipple, [["position", 3], ["aSize", 1], ["aAlpha", 1], ["aHot", 1]]),
@@ -318,22 +254,15 @@ function Sculpture({ progress, reduced, visible, chapter, stipple }: SceneProps 
       lineMat: mat(lineVert, lineFrag, INK), dotMat: mat(pointVert, dotFrag, INK), stipMat: mat(pointVert, softFrag, INK), ambMat: mat(pointVert, softFrag, AMBER),
       bary, shade,
     };
-    // Point sizes are constant for the mesh. Upload them with the initial buffers.
-    buffers.dots.attributes.aSize.array.fill(1);
-    buffers.stip.attributes.aSize.array.fill(0.62);
-    return buffers;
   }, [stipple]);
   useEffect(() => () => { Object.values(res).forEach((r) => (r as { dispose?: () => void }).dispose?.()); }, [res]);
 
-  const sim = useRef({ elapsed: 0, p: 0, scale: 1, rotY: 0, rotX: 0, cur: new Float32Array(T * 9), init: false });
-  const tmp = useMemo(() => ({ from: sample(), to: sample(), c: new THREE.Vector3(), v: new THREE.Vector3(), q: new THREE.Quaternion(), a: [0, 0, 0] as V3, b: [0, 0, 0] as V3, n: new THREE.Vector3(), e1: new THREE.Vector3(), e2: new THREE.Vector3(), view: new THREE.Vector3(), qi: new THREE.Quaternion() }), []);
+  const sim = useRef({ p: 0, scale: 1, rotY: 0, rotX: 0, cur: new Float32Array(T * 9), init: false });
+  const tmp = useMemo(() => ({ c: new THREE.Vector3(), v: new THREE.Vector3(), q: new THREE.Quaternion(), a: [0, 0, 0] as V3, b: [0, 0, 0] as V3, n: new THREE.Vector3(), e1: new THREE.Vector3(), e2: new THREE.Vector3(), view: new THREE.Vector3(), qi: new THREE.Quaternion() }), []);
 
   useFrame((state, rawDt) => {
-    const s = sim.current;
-    const dt = Math.min(rawDt, 1 / 24);
-    if (!reduced) s.elapsed += Math.min(rawDt, 0.1);
-    const time = reduced ? 0 : s.elapsed;
-    const target = reduced ? chapter / 3 : clamp01(progress.current);
+    const s = sim.current, dt = Math.min(rawDt, 1 / 24), time = reduced ? 0 : state.clock.elapsedTime;
+    const target = clamp01(progress?.current ?? 0);
     s.p = reduced || !s.init ? target : THREE.MathUtils.damp(s.p, target, 7, dt);
     const segF = s.p * 3, seg = Math.min(2, Math.floor(segF)), local = segF - seg;
     const t = reduced ? (local < 0.5 ? 0 : 1) : smooth(0.12, 0.88, local);
@@ -341,9 +270,9 @@ function Sculpture({ progress, reduced, visible, chapter, stipple }: SceneProps 
     const breathe = reduced ? 0 : 1;
 
     const lp = res.lines.getAttribute("position").array as Float32Array, la = res.lines.getAttribute("aAlpha").array as Float32Array;
-    const dp = res.dots.getAttribute("position").array as Float32Array, da = res.dots.getAttribute("aAlpha").array as Float32Array, dh = res.dots.getAttribute("aHot").array as Float32Array;
-    const sp = res.stip.getAttribute("position").array as Float32Array, sa = res.stip.getAttribute("aAlpha").array as Float32Array;
-    const K = stipple;
+    const dp = res.dots.getAttribute("position").array as Float32Array, ds = res.dots.getAttribute("aSize").array as Float32Array, da = res.dots.getAttribute("aAlpha").array as Float32Array, dh = res.dots.getAttribute("aHot").array as Float32Array;
+    const sp = res.stip.getAttribute("position").array as Float32Array, ss = res.stip.getAttribute("aSize").array as Float32Array, sa = res.stip.getAttribute("aAlpha").array as Float32Array;
+    const K = stipple, L = new THREE.Vector3(-0.45, 0.6, 0.66).normalize();
     const view = tmp.view.set(0, 0, 1);
     if (group.current) view.applyQuaternion(tmp.qi.copy(group.current.quaternion).invert());
 
@@ -370,7 +299,7 @@ function Sculpture({ progress, reduced, visible, chapter, stipple }: SceneProps 
       tmp.e1.set(P[o + 3] - P[o], P[o + 4] - P[o + 1], P[o + 5] - P[o + 2]);
       tmp.e2.set(P[o + 6] - P[o], P[o + 7] - P[o + 1], P[o + 8] - P[o + 2]);
       tmp.n.crossVectors(tmp.e1, tmp.e2).normalize();
-      const lit = 0.3 + 0.7 * Math.abs(tmp.n.dot(LIGHT));
+      const lit = 0.3 + 0.7 * Math.abs(tmp.n.dot(L));
       /* back facets fade, so the solid reads as a shell rather than a cage */
       const facing = tmp.n.dot(view), back = smooth(-0.15, 0.25, facing) * 0.72 + 0.28;
       /* edges and corner dots */
@@ -382,63 +311,47 @@ function Sculpture({ progress, reduced, visible, chapter, stipple }: SceneProps 
         const di = i * 3 + c, hot = mixA(F.hot, di);
         dp[di * 3] = P[o + c * 3]; dp[di * 3 + 1] = P[o + c * 3 + 1]; dp[di * 3 + 2] = P[o + c * 3 + 2];
         da[di] = mixA(F.dot, di) * (hot > 0.5 ? 0.75 + 0.25 * Math.sin(time * 1.7 + di) : 1);
-        dh[di] = hot;
+        dh[di] = hot; ds[di] = 1.0;
       }
       for (let k = 0; k < K; k++) {
         const j = i * K + k, b0 = res.bary[j * 3], b1 = res.bary[j * 3 + 1], b2 = res.bary[j * 3 + 2];
         sp[j * 3] = P[o] * b0 + P[o + 3] * b1 + P[o + 6] * b2;
         sp[j * 3 + 1] = P[o + 1] * b0 + P[o + 4] * b1 + P[o + 7] * b2;
         sp[j * 3 + 2] = P[o + 2] * b0 + P[o + 5] * b1 + P[o + 8] * b2;
-        sa[j] = face * (1.2 - lit) * res.shade[j] * back;
+        sa[j] = face * (1.2 - lit) * res.shade[j] * back; ss[j] = 0.62;
       }
     }
 
     /* amber dust */
     const ap = res.amber.getAttribute("position").array as Float32Array, as = res.amber.getAttribute("aSize").array as Float32Array, aa = res.amber.getAttribute("aAlpha").array as Float32Array;
-    const { from, to } = tmp;
+    const pa: V3 = [0, 0, 0], pb: V3 = [0, 0, 0];
     for (let k = 0; k < AMB; k++) {
       const p = F.amb[k];
       const e = reduced ? t : easeInOut(clamp01((t - p.d * 0.5) / 0.5));
-      // At a settled chapter each particle needs just one endpoint.
-      if (e === 0 || e === 1) {
-        amberAt(seg + e, p, time, from);
-        ap.set(from.position, k * 3);
-        aa[k] = from.alpha * (0.75 + 0.25 * Math.sin(time * 2 + k));
-        as[k] = from.size;
-      } else {
-        amberAt(seg, p, time, from);
-        amberAt(seg + 1, p, time, to);
-        for (let c = 0; c < 3; c++) {
-          ap[k * 3 + c] = from.position[c] + (to.position[c] - from.position[c]) * e;
-        }
-        ap[k * 3 + 2] += Math.sin(Math.PI * e) * 0.6;
-        aa[k] = (from.alpha * (1 - e) + to.alpha * e) * (0.75 + 0.25 * Math.sin(time * 2 + k));
-        as[k] = from.size * (1 - e) + to.size * e;
-      }
+      const [a1, s1] = amberAt(seg, p, time, pa), [a2, s2] = amberAt(seg + 1, p, time, pb);
+      const lift = Math.sin(Math.PI * e);
+      for (let c = 0; c < 3; c++) ap[k * 3 + c] = pa[c] + (pb[c] - pa[c]) * e + (c === 2 ? lift * 0.6 : 0);
+      aa[k] = (a1 * (1 - e) + a2 * e) * (0.75 + 0.25 * Math.sin(time * 2 + k));
+      as[k] = s1 * (1 - e) + s2 * e;
     }
 
-    for (const geometry of [res.lines, res.dots, res.stip, res.amber]) {
-      geometry.attributes.position.needsUpdate = true;
-      geometry.attributes.aAlpha.needsUpdate = true;
-    }
-    res.amber.attributes.aSize.needsUpdate = true;
-    res.dots.attributes.aHot.needsUpdate = true;
+    for (const g of [res.lines, res.dots, res.stip, res.amber]) for (const n of Object.keys(g.attributes)) g.getAttribute(n).needsUpdate = true;
     s.init = true;
 
+    const wts = [0, 0, 0, 0]; wts[seg] = 1 - t; wts[seg + 1] = t;
     const vw = state.viewport.width, vh = state.viewport.height;
-    const fitAt = (form: number) => Math.min(1.15, (vw * 0.92) / EXTENTS[form][0], (vh * 0.9) / EXTENTS[form][1]);
-    const fit = THREE.MathUtils.lerp(fitAt(seg), fitAt(seg + 1), t);
+    let fit = 0; for (let f = 0; f < 4; f++) fit += wts[f] * Math.min(1.15, (vw * 0.92) / EXTENTS[f][0], (vh * 0.9) / EXTENTS[f][1]);
     s.scale = reduced ? fit : THREE.MathUtils.damp(s.scale, fit, 6, dt);
     const px = Math.min(state.size.height, state.size.width * 1.3) * 0.0062 * state.viewport.dpr * Math.sqrt(s.scale);
     res.dotMat.uniforms.uScale.value = px; res.stipMat.uniforms.uScale.value = px; res.ambMat.uniforms.uScale.value = px;
 
     if (group.current) {
       group.current.scale.setScalar(s.scale);
-      const sw = THREE.MathUtils.lerp(SWING[seg], SWING[seg + 1], t);
-      const ty = reduced ? -0.22 : Math.sin(time * 0.2) * sw - 0.1 + pointer.current.x * 0.16;
-      const tx = reduced ? 0.1 : Math.sin(time * 0.14) * 0.07 + 0.08 - pointer.current.y * 0.1;
-      s.rotY = reduced ? ty : THREE.MathUtils.damp(s.rotY, ty, 2.2, dt);
-      s.rotX = reduced ? tx : THREE.MathUtils.damp(s.rotX, tx, 2.2, dt);
+      const swing = [0.34, 0.22, 0.24, 0.42];
+      let sw = 0; for (let f = 0; f < 4; f++) sw += wts[f] * swing[f];
+      const ty = reduced ? -0.22 : Math.sin(time * 0.2) * sw - 0.1 + pointer.x * 0.16;
+      const tx = reduced ? 0.1 : Math.sin(time * 0.14) * 0.07 + 0.08 - pointer.y * 0.1;
+      s.rotY = THREE.MathUtils.damp(s.rotY, ty, 2.2, dt); s.rotX = THREE.MathUtils.damp(s.rotX, tx, 2.2, dt);
       group.current.rotation.set(s.rotX, s.rotY, 0);
     }
   });
@@ -453,12 +366,21 @@ function Sculpture({ progress, reduced, visible, chapter, stipple }: SceneProps 
   );
 }
 
-export default function ZeroOneScene(props: SceneProps) {
-  const stipple = matchMedia("(max-width: 767px), (pointer: coarse)").matches ? 46 : 70;
+export default function ZeroOneScene({ progress, reduced = false }: { mode?: Mode; progress?: MutableRefObject<number>; reduced?: boolean }) {
+  const host = useRef<HTMLDivElement>(null);
+  const [visible, setVisible] = useState(false);
+  const [stipple, setStipple] = useState(0);
+  useEffect(() => {
+    const el = host.current; if (!el) return;
+    setStipple(window.matchMedia("(max-width: 767px), (pointer: coarse)").matches ? 46 : 70);
+    const io = new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting), { rootMargin: "120px 0px" });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
   return (
-    <div style={{ position: "absolute", inset: 0 }}>
-      <Canvas
-        frameloop={!props.visible ? "never" : props.reduced ? "demand" : "always"}
+    <div ref={host} style={{ position: "absolute", inset: 0 }}>
+      {stipple > 0 && <Canvas
+        frameloop={visible ? "always" : "never"}
         camera={{ position: [0, 0, 8], fov: 35 }}
         dpr={[1, 2]}
         gl={{ alpha: true, antialias: true, powerPreference: "high-performance" }}
@@ -466,8 +388,8 @@ export default function ZeroOneScene(props: SceneProps) {
         fallback={null}
         style={{ pointerEvents: "none" }}
       >
-        <Sculpture {...props} stipple={stipple} />
-      </Canvas>
+        <Sculpture progress={progress} reduced={reduced} stipple={stipple} />
+      </Canvas>}
     </div>
   );
 }

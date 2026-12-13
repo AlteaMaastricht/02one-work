@@ -24,10 +24,37 @@ Open http://localhost:3000.
 npm run typecheck
 npm run build
 ```
-The production build uses Next.js standalone output in `.next/standalone` for OpenNext.
+Next.js static export is configured with `output: "export"`. The production site is generated in `out/`.
+
+## Cloudflare Pages
+Keep the existing Git-connected Cloudflare Pages project and set:
+
+| Setting | Value |
+|---|---|
+| Framework preset | Next.js (Static HTML Export) |
+| Production branch | `main` |
+| Build command | `npm run build` |
+| Build output directory | `out` |
+| Root directory | `/` |
+| Node.js version | `22` |
+
+The custom domain and DNS records do not need to change. Static export is intentional for this portfolio: it does not currently require a Node server, API routes, cookies or server actions. If dynamic server functionality is needed later, move to a Cloudflare Workers adapter.
 
 ## Structure
+```
+app/
+  globals.css
+  layout.tsx
+  page.tsx
+  robots.ts
+  sitemap.ts
+components/
+  site-experience.tsx
+  zero-one-scene.tsx
+public/
+  favicon.svg
+  og-image.svg
+  _headers
+```
 
-The homepage renders the original sections on the server. `components/site-experience.tsx` coordinates navigation and scroll animations. The glass hero and faceted story use separate Three.js scenes. The story loads as it approaches the viewport.
-
-Browser and touch icons live in `app/`. The social preview uses `public/og-image.png`.
+Project descriptions retain prototype and evaluation caveats. Update contact and social links in `components/site-experience.tsx` if they change.

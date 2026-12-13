@@ -37,33 +37,23 @@ function studioScene() {
 }
 
 function Studio() {
-  const { gl, scene, invalidate } = useThree();
+  const { gl, scene } = useThree();
   useEffect(() => {
     const pmrem = new THREE.PMREMGenerator(gl);
     const room = studioScene();
-    const env = pmrem.fromScene(room, 0.02);
-    scene.environment = env.texture;
-    pmrem.dispose();
-    room.traverse((object) => {
-      if (object instanceof THREE.Mesh) {
-        object.geometry.dispose();
-        object.material.dispose();
-      }
-    });
+    const env = pmrem.fromScene(room, 0.02).texture;
+    scene.environment = env;
     scene.environmentIntensity = 0.55;
     scene.background = new THREE.Color(BG);
     scene.fog = new THREE.Fog(BG, 30, 60);
     gl.transmissionResolutionScale = 0.6;
     gl.toneMappingExposure = 1.0;
-    // Only the fixed stage casts shadows. The moving glass uses the environment map.
-    gl.shadowMap.autoUpdate = false;
-    gl.shadowMap.needsUpdate = true;
-    invalidate();
     return () => {
-      env.dispose();
+      env.dispose(); pmrem.dispose();
+      room.traverse((o) => { if (o instanceof THREE.Mesh) { o.geometry.dispose(); (o.material as THREE.Material).dispose(); } });
       scene.environment = null;
     };
-  }, [gl, scene, invalidate]);
+  }, [gl, scene]);
   return null;
 }
 
@@ -80,12 +70,9 @@ function Drift({ position, phase, bob = 0.18, speed = 0.5, spin = [0, 0.12, 0], 
   position: [number, number, number]; phase: number; bob?: number; speed?: number; spin?: [number, number, number]; tilt?: [number, number, number]; rock?: number; children: ReactNode;
 }) {
   const ref = useRef<THREE.Group>(null);
-  // React Three Fiber resets its clock when the render loop resumes.
-  const elapsed = useRef(phase);
-  useFrame((state, dt) => {
+  useFrame((state) => {
     const g = ref.current; if (!g) return;
-    if (state.frameloop === "always") elapsed.current += Math.min(dt, 0.1);
-    const t = elapsed.current;
+    const t = state.clock.elapsedTime + phase;
     g.position.y = position[1] + Math.sin(t * speed) * bob;
     g.rotation.set(tilt[0] + t * spin[0], tilt[1] + t * spin[1] + Math.sin(t * 0.32) * rock, tilt[2] + t * spin[2]);
   });
@@ -96,7 +83,7 @@ function Block({ size, position }: { size: [number, number, number]; position: [
   return <mesh position={position} castShadow receiveShadow><boxGeometry args={size} /><meshStandardMaterial color={SET} roughness={0.92} /></mesh>;
 }
 
-function Rig({ interactive }: { interactive: boolean }) {
+function Rig() {
   const { camera, size } = useThree();
   /* Frame the set up and to the right, clear of the headline. */
   useEffect(() => {
@@ -105,21 +92,19 @@ function Rig({ interactive }: { interactive: boolean }) {
     cam.setViewOffset(size.width, size.height, portrait ? 0 : -size.width * 0.17, size.height * (portrait ? 0.2 : 0.1), size.width, size.height);
     return () => cam.clearViewOffset();
   }, [camera, size]);
-  const elapsed = useRef(0);
   const pointer = useRef({ x: 0, y: 0 });
   const eased = useRef({ x: 0, y: 0 });
   useEffect(() => {
-    if (!interactive || !window.matchMedia("(pointer: fine)").matches) return;
+    if (!window.matchMedia("(pointer: fine)").matches) return;
     const move = (e: PointerEvent) => { pointer.current.x = e.clientX / window.innerWidth - 0.5; pointer.current.y = e.clientY / window.innerHeight - 0.5; };
     window.addEventListener("pointermove", move, { passive: true });
     return () => window.removeEventListener("pointermove", move);
-  }, [interactive]);
+  }, []);
   useFrame((state, dt) => {
     const k = 1 - Math.exp(-dt * 2.2);
     eased.current.x += (pointer.current.x - eased.current.x) * k;
     eased.current.y += (pointer.current.y - eased.current.y) * k;
-    if (state.frameloop === "always") elapsed.current += Math.min(dt, 0.1);
-    const t = elapsed.current;
+    const t = state.clock.elapsedTime;
     const aspect = size.width / size.height;
     const portrait = aspect < 0.9;
     const dist = portrait ? 24 : aspect < 1.4 ? 19 : 16.5;
@@ -147,7 +132,6 @@ function Stage() {
 
 function Forms() {
   const glass = useGlass();
-  useEffect(() => () => glass.dispose(), [glass]);
   return (
     <group>
       {/* The zero, turned towards the viewer, with one point of intent at its centre. */}
@@ -176,11 +160,22 @@ function Forms() {
   );
 }
 
-export default function HeroScene({ reduced, visible }: { reduced: boolean; visible: boolean }) {
+export default function HeroScene({ reduced = false }: { reduced?: boolean }) {
+  const host = useRef<HTMLDivElement>(null);
+  const [visible, setVisible] = useState(true);
   const [ready, setReady] = useState(false);
-  const coarse = window.matchMedia("(pointer: coarse)").matches;
+  const [coarse, setCoarse] = useState(false);
+  useEffect(() => { setCoarse(window.matchMedia("(pointer: coarse)").matches); }, []);
+  useEffect(() => {
+    const el = host.current; if (!el) return;
+    const io = new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting));
+    io.observe(el);
+    const vis = () => setVisible(!document.hidden && el.getBoundingClientRect().bottom > 0);
+    document.addEventListener("visibilitychange", vis);
+    return () => { io.disconnect(); document.removeEventListener("visibilitychange", vis); };
+  }, []);
   return (
-    <div className="hero-scene" data-ready={ready ? "" : undefined}>
+    <div ref={host} className="hero-scene" data-ready={ready ? "" : undefined}>
       <Canvas
         shadows
         frameloop={!visible ? "never" : reduced ? "demand" : "always"}
@@ -195,7 +190,7 @@ export default function HeroScene({ reduced, visible }: { reduced: boolean; visi
         <hemisphereLight args={["#ffffff", "#cfcac0", 0.25]} />
         <directionalLight position={[8, 12, 3]} intensity={3} castShadow shadow-mapSize={[1024, 1024]} shadow-bias={-0.0006} shadow-radius={14} shadow-blurSamples={16}
           shadow-camera-left={-9} shadow-camera-right={9} shadow-camera-top={9} shadow-camera-bottom={-9} shadow-camera-near={1} shadow-camera-far={30} />
-        <Rig interactive={visible && !reduced} />
+        <Rig />
         <Stage />
         <Forms />
       </Canvas>
