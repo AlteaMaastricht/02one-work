@@ -334,11 +334,11 @@ export default function SiteExperience() {
       <section id="contact" className="contact" data-theme="light">
         <div className="container contact-inner">
           <div className="contact-grid">
-            <h2 className="contact-title" data-split>Want to find a solution for business data-driven decisions or workflow automations<span className="accent">?</span></h2>
+            <h2 className="contact-title" data-split>Want to find a solution for workflow automations and data-driven decisions<span className="accent">?</span></h2>
             <div className="contact-links">
               <a className="is-primary" href="mailto:arthur.altea@gmail.com">Email <ArrowUpRight /></a>
-              <a href="https://www.linkedin.com/in/arthur-maars/" target="_blank" rel="noopener noreferrer">LinkedIn <ArrowUpRight /></a>
-              <a href="https://github.com/AlteaMaastricht" target="_blank" rel="noopener noreferrer">GitHub <ArrowUpRight /></a>
+              <a href="https://www.linkedin.com/in/arthur-maars/" target="_blank" rel="noopener noreferrer"><Linkedin /> LinkedIn <ArrowUpRight /></a>
+              <a href="https://github.com/AlteaMaastricht" target="_blank" rel="noopener noreferrer"><Github /> GitHub <ArrowUpRight /></a>
               <a href="https://tenders.02one.work/" target="_blank" rel="noopener noreferrer">SuitBid <ArrowUpRight /></a>
             </div>
           </div>
