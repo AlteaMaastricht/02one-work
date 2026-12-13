@@ -308,20 +308,13 @@ export default function SiteExperience() {
 
       <section id="about" className="about section" data-theme="light">
         <div className="container">
-          <SectionIndex right="BUSINESS ANALYTICS × APPLIED AI" />
+          <SectionIndex left="04 / ABOUT & TOOLKIT" right="BUSINESS ANALYTICS × APPLIED AI" />
           <div className="about-grid">
             <div className="about-title"><h2 className="display" data-split>Analytical<br />thinking.<br /><em>Practical</em><br />building<span className="accent">.</span></h2></div>
             <div className="about-content" data-fade><p className="about-lead">I build at the intersection of applied AI, data and business problem-solving.</p><p>My background is in Business Analytics. I enjoy taking an ambiguous business or operational problem, understanding the data and constraints, and turning it into something that works.</p><p>My projects span LLM-powered workflows, machine learning, explainability, search algorithms and operations research. I care about more than a convincing demo: I make assumptions explicit, validate outputs and understand where a system fails.</p>
-              <div className="about-facts"><div><span>LANGUAGES</span><b>Spanish · Dutch · English</b></div><div><span>FOCUS</span><b>Applied AI · Agentic systems · Decision software</b></div></div>
-              <div className="about-links"><a href="https://github.com/AlteaMaastricht" target="_blank" rel="noreferrer"><Github size={17} /> GitHub <ArrowUpRight size={14} /></a><a href="https://www.linkedin.com/in/arthur-maars/" target="_blank" rel="noreferrer"><Linkedin size={17} /> LinkedIn <ArrowUpRight size={14} /></a></div>
+              <div className="about-facts"><div><span>LANGUAGES</span><b>Spanish · Dutch · English</b></div></div>
             </div>
           </div>
-        </div>
-      </section>
-
-      <section className="toolkit section" data-theme="light">
-        <div className="container">
-          <SectionIndex right="THE RIGHT TOOL FOR THE PROBLEM." />
           <div className="toolkit-grid" data-rules>
             <div><span className="toolkit-number">01</span><h3>AI</h3><p>LLM applications · Agent workflows · Explainable AI</p></div>
             <div><span className="toolkit-number">02</span><h3>Software</h3><p>Python · C++ · FastAPI</p></div>
@@ -333,6 +326,7 @@ export default function SiteExperience() {
 
       <section id="contact" className="contact" data-theme="light">
         <div className="container contact-inner">
+          <SectionIndex left="05 / CONTACT" right="LET&apos;S BUILD SOMETHING USEFUL." />
           <div className="contact-grid">
             <h2 className="contact-title" data-split>Want to find a solution for workflow automations and data-driven decisions<span className="accent">?</span></h2>
             <div className="contact-links">
