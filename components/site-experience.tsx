@@ -323,10 +323,10 @@ export default function SiteExperience() {
         <div className="container">
           <SectionIndex right="THE RIGHT TOOL FOR THE PROBLEM." />
           <div className="toolkit-grid" data-rules>
-            <div><span className="toolkit-number">01</span><h3>AI</h3><p>LLM applications · Agent workflows · NLP · PyTorch · scikit-learn · Explainable AI</p></div>
-            <div><span className="toolkit-number">02</span><h3>Software</h3><p>Python · C++ · FastAPI · Flask · REST · Git · Docker · pytest</p></div>
-            <div><span className="toolkit-number">03</span><h3>Data-analytics</h3><p>SQL · PostgreSQL · MySQL · pandas · NumPy · SciPy · R</p></div>
-            <div><span className="toolkit-number">04</span><h3>Optimization</h3><p>OR-Tools · PuLP · NetworkX · MILP · Simulated Annealing</p></div>
+            <div><span className="toolkit-number">01</span><h3>AI</h3><p>LLM applications · Agent workflows · Explainable AI</p></div>
+            <div><span className="toolkit-number">02</span><h3>Software</h3><p>Python · C++ · FastAPI</p></div>
+            <div><span className="toolkit-number">03</span><h3>Data-analytics</h3><p>SQL · PyTorch · NumPy</p></div>
+            <div><span className="toolkit-number">04</span><h3>Optimization</h3><p>PuLP · NetworkX · MILP</p></div>
           </div>
         </div>
       </section>
