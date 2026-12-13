@@ -6,436 +6,402 @@ import { Canvas, useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 
 /* ------------------------------------------------------------------------------------------------
-   02/ONE node field. 72 nodes ("NODE FIELD / 072") travel through four forms:
-   ZERO (a ring around one point of intent) → DECONSTRUCT (clusters, discarded noise)
-   → CONNECT (a layered network with data pulses) → ONE (the numeral, drawn flag-to-base).
-   Every transition is staggered per node and travels on a curved path, so the field
-   unwinds, flows and draws itself rather than lerping as one rigid block.
+   02/ONE — the principle, drawn as a particle sculpture in ink on paper.
+   One cloud of particles is sculpted, entirely on the GPU, into four forms:
+     01 ORIGIN       a "0" — a flowing torus around an amber point of intent
+     02 DECONSTRUCT  the torus breaks into turning components, linked by currents; noise drifts away
+     03 CONNECT      a layered network; data streams along curved edges, amber packets ride them
+     04 MAKE IT REAL a solid, extruded "1", with a light sweeping up through it
+   Each particle knows where it lives in every form; scroll decides which two forms it is between,
+   and every particle leaves on its own beat, so the sculpture unravels and re-forms like a flock.
 ------------------------------------------------------------------------------------------------- */
 
-const N = 72;
-const PULSES = 26;
-const DUST = 150;
 type V3 = [number, number, number];
-type Edge = [number, number];
-
 const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
 const smooth = (a: number, b: number, v: number) => { const t = clamp01((v - a) / (b - a)); return t * t * (3 - 2 * t); };
-const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
-const easeOutExpo = (t: number) => (t >= 1 ? 1 : 1 - Math.pow(2, -10 * t));
 
 function prng(seed: number) {
   let a = seed;
   return () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 }
+const sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const len = (a: V3) => Math.hypot(a[0], a[1], a[2]);
 
-function samplePolyline(vertices: V3[], count: number): V3[] {
-  const lengths = vertices.slice(0, -1).map((p, i) => Math.hypot(vertices[i + 1][0] - p[0], vertices[i + 1][1] - p[1], vertices[i + 1][2] - p[2]));
-  const total = lengths.reduce((a, b) => a + b, 0);
-  return Array.from({ length: count }, (_, i) => {
-    let remaining = (i / (count - 1)) * total;
-    for (let s = 0; s < lengths.length; s++) {
-      if (remaining <= lengths[s] || s === lengths.length - 1) {
-        const t = lengths[s] ? Math.min(1, remaining / lengths[s]) : 0;
-        return [0, 1, 2].map((k) => vertices[s][k] + (vertices[s + 1][k] - vertices[s][k]) * t) as V3;
-      }
-      remaining -= lengths[s];
+/* ---------- form data ---------- */
+
+/* 02 components: centre + radius. The small central one carries the amber point of intent on. */
+const COMPONENTS: [V3, number][] = [
+  [[-1.55, 1.05, 0.35], 0.58], [[1.35, 1.2, -0.45], 0.44], [[1.45, -1.05, 0.5], 0.66], [[-1.25, -1.15, -0.3], 0.4], [[0.02, 0.02, 0.15], 0.22],
+];
+const LINKS: [number, number][] = [[0, 4], [1, 4], [2, 4], [3, 4], [0, 3], [1, 2], [0, 1]];
+
+/* 03 network: four layers of nodes in depth; each node feeds its two nearest in the next layer. */
+function buildNetwork() {
+  const rnd = prng(31);
+  const counts = [3, 5, 5, 3];
+  const nodes: { p: V3; r: number }[] = [];
+  const layers: number[][] = [];
+  counts.forEach((c, l) => {
+    const ids: number[] = [];
+    for (let j = 0; j < c; j++) {
+      const y = (j - (c - 1) / 2) * (c > 3 ? 0.68 : 0.95) + (rnd() - 0.5) * 0.12;
+      const z = (rnd() - 0.5) * 1.3;
+      ids.push(nodes.length);
+      nodes.push({ p: [-2.1 + l * 1.4, y, z], r: c === 3 ? 0.17 : 0.11 });
     }
-    return vertices[vertices.length - 1];
+    layers.push(ids);
   });
-}
-
-function buildField() {
-  const rnd = prng(2026);
-
-  /* ZERO — node 0 is the point of intent, 1..71 form the ring. */
-  const zero: V3[] = [[0, 0, 0]];
-  for (let i = 1; i < N; i++) {
-    const a = Math.PI / 2 + ((i - 1) / (N - 1)) * Math.PI * 2;
-    zero.push([Math.cos(a) * 1.32, Math.sin(a) * 1.9, 0]);
-  }
-
-  /* CLOUD — where the hero field assembles from. */
-  const cloud: V3[] = zero.map(() => {
-    const th = rnd() * Math.PI * 2, ph = Math.acos(2 * rnd() - 1), r = 3.6 + rnd() * 2.8;
-    return [Math.sin(ph) * Math.cos(th) * r, Math.sin(ph) * Math.sin(th) * r * 0.75, Math.cos(ph) * r * 0.9 - 1] as V3;
-  });
-
-  /* DECONSTRUCT — four components; about a third of the signal is discarded. */
-  const centers: V3[] = [[-1.25, 0.95, 0.35], [1.15, 1.05, -0.55], [1.25, -0.95, 0.4], [-1.05, -1.05, -0.35]];
-  const cluster: number[] = [];
-  const discarded: boolean[] = [];
-  const scatter: V3[] = zero.map(([x, y], i) => {
-    const ang = Math.atan2(y, x);
-    const c = i === 0 ? 0 : (Math.floor(((ang + Math.PI * 2 - Math.PI / 4) % (Math.PI * 2)) / (Math.PI / 2)) + 1) % 4;
-    cluster.push(c);
-    const drop = i !== 0 && rnd() < 0.3;
-    discarded.push(drop);
-    if (drop) {
-      const th = rnd() * Math.PI * 2, r = 2.05 + rnd() * 0.75;
-      return [Math.cos(th) * r * 1.12, Math.sin(th) * r * 0.82, (rnd() - 0.5) * 2.2] as V3;
-    }
-    const r = 0.18 + Math.pow(rnd(), 0.7) * 0.52, th = rnd() * Math.PI * 2, ph = rnd() * Math.PI;
-    const cc = centers[c];
-    return [cc[0] + Math.cos(th) * Math.sin(ph) * r, cc[1] + Math.sin(th) * Math.sin(ph) * r, cc[2] + Math.cos(ph) * r * 0.8] as V3;
-  });
-  scatter[0] = [...centers[0]] as V3;
-
-  const clusterEdges: Edge[] = [];
-  const seen = new Set<string>();
-  for (let i = 0; i < N; i++) {
-    if (discarded[i]) continue;
-    const near = Array.from({ length: N }, (_, j) => j)
-      .filter((j) => j !== i && !discarded[j] && cluster[j] === cluster[i])
-      .sort((a, b) => dist(scatter[i], scatter[a]) - dist(scatter[i], scatter[b]))
-      .slice(0, 2);
-    for (const j of near) { const k = i < j ? `${i}-${j}` : `${j}-${i}`; if (!seen.has(k)) { seen.add(k); clusterEdges.push([i, j]); } }
-  }
-
-  /* CONNECT — a layered network. Nodes are assigned to layers by their scatter x so the flow is coherent. */
-  const layers = [8, 12, 16, 16, 12, 8];
-  const byX = Array.from({ length: N }, (_, i) => i).sort((a, b) => scatter[a][0] - scatter[b][0]);
-  const network: V3[] = new Array(N);
-  const layerOf: number[] = new Array(N);
-  const layerNodes: number[][] = [];
-  let k = 0;
-  layers.forEach((count, l) => {
-    const slice = byX.slice(k, k + count).sort((a, b) => scatter[b][1] - scatter[a][1]);
-    layerNodes.push(slice);
-    slice.forEach((idx, j) => {
-      const y = ((count - 1) / 2 - j) * 0.245;
-      network[idx] = [-2.0 + l * 0.8, y, -Math.cos(y * 0.7) * 0.2];
-      layerOf[idx] = l;
-    });
-    k += count;
-  });
-  const netEdges: Edge[] = [];
-  const out: number[][] = Array.from({ length: N }, () => []);
+  const edges: [number, number][] = [];
   for (let l = 0; l < layers.length - 1; l++) {
-    for (const a of layerNodes[l]) {
-      const next = layerNodes[l + 1];
-      const sorted = [...next].sort((p, q) => Math.abs(network[p][1] - network[a][1]) - Math.abs(network[q][1] - network[a][1]));
-      const targets = new Set<number>([sorted[0], sorted[1]]);
-      targets.forEach((b) => { out[a].push(netEdges.length); netEdges.push([a, b]); });
+    for (const a of layers[l]) {
+      const near = [...layers[l + 1]].sort((p, q) => len(sub(nodes[p].p, nodes[a].p)) - len(sub(nodes[q].p, nodes[a].p)));
+      edges.push([a, near[0]], [a, near[1]]);
+      if (layers[l].length < layers[l + 1].length) edges.push([a, near[2]]);
     }
   }
-
-  /* ONE — the numeral, sampled flag → stem → base. Nodes map onto the path top-down from the network. */
-  const path = samplePolyline([[-0.72, 1.2, 0], [0.1, 1.92, 0], [0.1, -1.9, 0], [-0.72, -1.9, 0], [0.92, -1.9, 0]], N);
-  const pathOrder = Array.from({ length: N }, (_, i) => i).sort((a, b) => (network[b][1] - network[a][1]) || (network[a][0] - network[b][0]));
-  const one: V3[] = new Array(N);
-  const pathPos: number[] = new Array(N);
-  pathOrder.forEach((idx, slot) => { one[idx] = path[slot]; pathPos[idx] = slot / (N - 1); });
-  const oneEdges: Edge[] = pathOrder.slice(0, -1).map((idx, s) => [idx, pathOrder[s + 1]]);
-
-  const ringEdges: Edge[] = Array.from({ length: N - 1 }, (_, i) => [i + 1, i + 2 > N - 1 ? 1 : i + 2]);
-
-  /* Per-transition stagger orders (0..1). */
-  const delayRing = zero.map((_, i) => (i === 0 ? 0 : (i - 1) / (N - 2)));
-  const delayLayer = layerOf.map((l) => (l / (layers.length - 1)) * 0.85 + rnd() * 0.15);
-  const delayPath = pathPos.map((p) => p);
-  const swirl: V3[] = zero.map(() => { const th = rnd() * Math.PI * 2; return [Math.cos(th) * 0.6, Math.sin(th) * 0.6, (rnd() - 0.35) * 1.6] as V3; });
-
-  const sizes = {
-    zero: zero.map((_, i) => (i === 0 ? 2.1 : 1)),
-    scatter: discarded.map((d, i) => (i === 0 ? 1.7 : d ? 0.62 : 1.05)),
-    network: zero.map((_, i) => (i === 0 ? 1.25 : 1)),
-    one: zero.map(() => 1.08),
-  };
-  const alphas = {
-    zero: zero.map(() => 1),
-    scatter: discarded.map((d) => (d ? 0.26 : 1)),
-    network: zero.map(() => 0.95),
-    one: zero.map(() => 1),
-  };
-
-  return { cloud, forms: [zero, scatter, network, one], ringEdges, clusterEdges, netEdges, oneEdges, out, layerNodes, delays: [delayRing, delayLayer, delayPath], swirl, sizes, alphas, pathPos };
+  return { nodes, edges };
 }
-function dist(a: V3, b: V3) { return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]); }
+const NET = buildNetwork();
 
-const FIELD = buildField();
-/* Approximate extents (with glow margin) used to fit each form into the canvas. */
-const EXTENTS: [number, number][] = [[3.1, 4.3], [5.6, 4.6], [4.5, 4.3], [2.2, 4.3]];
+/* 04 the numeral: a geometric "1" with flag and base, extruded. */
+const ONE_POLY: [number, number][] = [
+  [-0.86, -1.95], [0.86, -1.95], [0.86, -1.56], [0.25, -1.56], [0.25, 1.95], [-0.1, 1.95],
+  [-0.92, 1.28], [-0.92, 0.84], [-0.25, 1.36], [-0.25, -1.56], [-0.86, -1.56],
+];
+const ONE_DEPTH = 0.56;
+function inPoly(x: number, y: number) {
+  let inside = false;
+  for (let i = 0, j = ONE_POLY.length - 1; i < ONE_POLY.length; j = i++) {
+    const [xi, yi] = ONE_POLY[i], [xj, yj] = ONE_POLY[j];
+    if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+const PERIM = ONE_POLY.map((p, i) => { const q = ONE_POLY[(i + 1) % ONE_POLY.length]; return Math.hypot(q[0] - p[0], q[1] - p[1]); });
+const PERIM_TOTAL = PERIM.reduce((a, b) => a + b, 0);
+function onPerimeter(u: number): [number, number] {
+  let d = u * PERIM_TOTAL;
+  for (let i = 0; i < ONE_POLY.length; i++) {
+    if (d <= PERIM[i] || i === ONE_POLY.length - 1) {
+      const t = PERIM[i] ? Math.min(1, d / PERIM[i]) : 0, p = ONE_POLY[i], q = ONE_POLY[(i + 1) % ONE_POLY.length];
+      return [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
+    }
+    d -= PERIM[i];
+  }
+  return ONE_POLY[0];
+}
 
-/* --------------------------------------- shaders --------------------------------------------- */
-const pointVert = /* glsl */ `
-  attribute float aSize; attribute float aAlpha; attribute float aHot;
-  uniform float uScale; varying float vAlpha; varying float vHot;
+/* Approximate extents (width, height) of each form, used to fit it into the canvas. */
+const EXTENTS: [number, number][] = [[3.5, 4.7], [5.4, 4.7], [5.0, 4.0], [2.5, 4.4]];
+
+function buildParticles(count: number) {
+  const rnd = prng(2026);
+  const aRand = new Float32Array(count * 4);
+  const aZero = new Float32Array(count * 4);   // u, v, tube radius, kind (0 torus, 1 core)
+  const aComp = new Float32Array(count * 4);   // centre.xyz, radius
+  const aCompDir = new Float32Array(count * 4); // dir.xyz (or link target), kind (0 shell, 1 noise, 2 link)
+  const aNetA = new Float32Array(count * 4);   // A.xyz, kind (0 node shell, 1 edge)
+  const aNetB = new Float32Array(count * 3);   // B.xyz (or shell dir)
+  const aNetC = new Float32Array(count * 4);   // control.xyz, node radius / speed
+  const aOne = new Float32Array(count * 3);
+  const aDelay = new Float32Array(count * 3);
+  const position = new Float32Array(count * 3);
+
+  const sphereDir = (): V3 => { const z = rnd() * 2 - 1, th = rnd() * Math.PI * 2, r = Math.sqrt(1 - z * z); return [Math.cos(th) * r, Math.sin(th) * r, z]; };
+  const compWeights = COMPONENTS.map(([, r]) => r * r);
+  const compTotal = compWeights.reduce((a, b) => a + b, 0);
+  const pickComp = () => { let x = rnd() * compTotal; for (let i = 0; i < compWeights.length; i++) { x -= compWeights[i]; if (x <= 0) return i; } return 0; };
+  const edgeLen = NET.edges.map(([a, b]) => len(sub(NET.nodes[a].p, NET.nodes[b].p)));
+  const edgeTotal = edgeLen.reduce((a, b) => a + b, 0);
+  const pickEdge = () => { let x = rnd() * edgeTotal; for (let i = 0; i < edgeLen.length; i++) { x -= edgeLen[i]; if (x <= 0) return i; } return 0; };
+
+  const targetX: number[][] = [[], [], []];
+  for (let i = 0; i < count; i++) {
+    const r4 = [rnd(), rnd(), rnd(), rnd()];
+    aRand.set(r4, i * 4);
+
+    /* 01 — torus "0" with an amber core */
+    const core = r4[0] < 0.035;
+    const u = rnd() * Math.PI * 2, v = rnd() * Math.PI * 2;
+    const tube = core ? Math.pow(rnd(), 0.6) * 0.2 : 0.3 * (0.78 + 0.22 * Math.sqrt(rnd()));
+    aZero.set([u, v, tube, core ? 1 : 0], i * 4);
+
+    /* 02 — components */
+    const roll = r4[1];
+    if (core) {
+      const [c, r] = COMPONENTS[4], d = sphereDir();
+      aComp.set([...c, r * (0.25 + 0.75 * Math.cbrt(rnd()))], i * 4); aCompDir.set([...d, 0], i * 4);
+    } else if (roll < 0.24) {
+      const d = sphereDir(), r = 2.2 + rnd() * 1.4;
+      aComp.set([0, 0, 0, r], i * 4); aCompDir.set([d[0] * 1.15, d[1] * 0.8, d[2] * 0.9, 1], i * 4);
+    } else if (roll < 0.36) {
+      const [a, b] = LINKS[Math.floor(rnd() * LINKS.length)];
+      aComp.set([...COMPONENTS[a][0], 0], i * 4); aCompDir.set([...COMPONENTS[b][0], 2], i * 4);
+    } else {
+      const k = pickComp(), d = sphereDir();
+      aComp.set([...COMPONENTS[k][0], COMPONENTS[k][1] * (0.93 + 0.07 * rnd())], i * 4); aCompDir.set([...d, 0], i * 4);
+    }
+
+    /* 03 — network */
+    if (r4[2] < 0.17) {
+      const n = NET.nodes[Math.floor(rnd() * NET.nodes.length)], d = sphereDir();
+      aNetA.set([...n.p, 0], i * 4); aNetB.set(d, i * 3); aNetC.set([0, 0, 0, n.r * (0.75 + 0.25 * rnd())], i * 4);
+    } else {
+      const [a, b] = NET.edges[pickEdge()], A = NET.nodes[a].p, B = NET.nodes[b].p;
+      const m: V3 = [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2 + (B[1] - A[1]) * 0.1, (A[2] + B[2]) / 2 + 0.35];
+      aNetA.set([...A, 1], i * 4); aNetB.set(B, i * 3); aNetC.set([...m, 0.09 + rnd() * 0.07], i * 4);
+    }
+
+    /* 04 — the numeral: faces, walls, and extra weight on the silhouette edges */
+    const s = r4[3];
+    let o: V3;
+    if (s < 0.42) {
+      let x = 0, y = 0;
+      do { x = -0.92 + rnd() * 1.78; y = -1.95 + rnd() * 3.9; } while (!inPoly(x, y));
+      o = [x, y, (rnd() < 0.5 ? -1 : 1) * ONE_DEPTH / 2];
+    } else if (s < 0.78) {
+      const [x, y] = onPerimeter(rnd());
+      o = [x, y, (rnd() - 0.5) * ONE_DEPTH];
+    } else {
+      const [x, y] = onPerimeter(rnd());
+      o = [x, y, (rnd() < 0.5 ? -1 : 1) * ONE_DEPTH / 2];
+    }
+    aOne.set(o, i * 3);
+
+    /* Where each particle arrives in the next form decides when it leaves: forms build up as a sweep. */
+    const torusX = Math.cos(u) * 1.3;
+    const compX = aCompDir[i * 4 + 3] === 1 ? aCompDir[i * 4] * aComp[i * 4 + 3] : aComp[i * 4];
+    targetX[0].push(compX - torusX * 0.2);
+    targetX[1].push(aNetA[i * 4 + 3] === 0 ? aNetA[i * 4] : aNetA[i * 4] + 0.7);
+    targetX[2].push(-o[1]);
+    position.set([0, 0, 0], i * 3);
+  }
+  for (let t = 0; t < 3; t++) {
+    const xs = targetX[t], lo = Math.min(...xs), hi = Math.max(...xs);
+    for (let i = 0; i < count; i++) aDelay[i * 3 + t] = 0.7 * ((xs[i] - lo) / (hi - lo || 1)) + 0.3 * aRand[i * 4 + 2];
+  }
+
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.BufferAttribute(position, 3));
+  g.setAttribute("aRand", new THREE.BufferAttribute(aRand, 4));
+  g.setAttribute("aZero", new THREE.BufferAttribute(aZero, 4));
+  g.setAttribute("aComp", new THREE.BufferAttribute(aComp, 4));
+  g.setAttribute("aCompDir", new THREE.BufferAttribute(aCompDir, 4));
+  g.setAttribute("aNetA", new THREE.BufferAttribute(aNetA, 4));
+  g.setAttribute("aNetB", new THREE.BufferAttribute(aNetB, 3));
+  g.setAttribute("aNetC", new THREE.BufferAttribute(aNetC, 4));
+  g.setAttribute("aOne", new THREE.BufferAttribute(aOne, 3));
+  g.setAttribute("aDelay", new THREE.BufferAttribute(aDelay, 3));
+  return g;
+}
+
+/* ---------- shaders ---------- */
+
+const vert = /* glsl */ `
+  attribute vec4 aRand; attribute vec4 aZero; attribute vec4 aComp; attribute vec4 aCompDir;
+  attribute vec4 aNetA; attribute vec3 aNetB; attribute vec4 aNetC; attribute vec3 aOne; attribute vec3 aDelay;
+  uniform float uTime; uniform float uSeg; uniform float uT; uniform float uPx; uniform float uMotion;
+  varying float vAlpha; varying float vHot;
+
+  const float PI = 3.14159265;
+  mat2 rot(float a){ float c = cos(a), s = sin(a); return mat2(c, -s, s, c); }
+  vec3 noise3(vec3 p, float t){
+    return vec3(sin(p.y * 1.7 + t + aRand.x * 6.28), sin(p.z * 1.9 + t * 1.13 + aRand.y * 6.28), sin(p.x * 1.5 + t * 0.87 + aRand.z * 6.28));
+  }
+
+  /* Each form returns position (xyz) and writes size / alpha / hot. */
+  vec3 formZero(out float sz, out float al, out float hot){
+    float u = aZero.x + uTime * (0.11 + aRand.w * 0.05) * uMotion;
+    float v = aZero.y + uTime * 0.35 * uMotion;
+    if (aZero.w > 0.5) {
+      vec3 d = normalize(vec3(cos(v) * sin(u), sin(v) * sin(u), cos(u)) + 1e-4);
+      float beat = 1.0 + sin(uTime * 2.2) * 0.12 * uMotion;
+      sz = 1.45; al = 1.0; hot = 1.0;
+      return d * aZero.z * beat;
+    }
+    float r = aZero.z * cos(v);
+    sz = 0.95; al = 0.5 + 0.5 * aRand.y; hot = step(0.985, aRand.x);
+    return vec3(cos(u) * (1.3 + r), sin(u) * (1.88 + r), aZero.z * sin(v) * 1.1);
+  }
+  vec3 formComp(out float sz, out float al, out float hot){
+    float kind = aCompDir.w;
+    if (kind < 0.5) {
+      vec3 d = aCompDir.xyz;
+      float spin = uTime * (0.25 + 0.2 * fract(aComp.x * 3.1)) * uMotion * (aComp.y > 0.0 ? 1.0 : -1.0);
+      d.xz = rot(spin) * d.xz; d.xy = rot(0.35) * d.xy;
+      bool core = length(aComp.xyz) < 0.3;
+      sz = core ? 1.3 : 0.95; al = 0.45 + 0.55 * aRand.y; hot = core ? 1.0 : 0.0;
+      return aComp.xyz + d * aComp.w;
+    }
+    if (kind < 1.5) {
+      vec3 p = aCompDir.xyz * aComp.w;
+      p += noise3(p, uTime * 0.25) * 0.18 * uMotion;
+      sz = 0.7; al = 0.18 + 0.2 * aRand.y; hot = 0.0;
+      return p;
+    }
+    float t = fract(aRand.z + uTime * (0.08 + aRand.w * 0.06) * uMotion);
+    vec3 a = aComp.xyz, b = aCompDir.xyz, m = (a + b) * 0.5 + vec3(0.0, 0.0, 0.45) + vec3(aRand.x - 0.5, aRand.y - 0.5, 0.0) * 0.06;
+    vec3 p = mix(mix(a, m, t), mix(m, b, t), t);
+    sz = 0.85; al = 0.55 * sin(PI * t) + 0.1; hot = step(0.8, aRand.y) * sin(PI * t);
+    return p;
+  }
+  vec3 formNet(out float sz, out float al, out float hot){
+    if (aNetA.w < 0.5) {
+      vec3 d = aNetB; d.xz = rot(uTime * 0.4 * uMotion) * d.xz;
+      bool hub = aNetC.w > 0.13;
+      sz = 1.1; al = 0.7 + 0.3 * aRand.y; hot = hub ? step(0.5, aRand.x) : 0.0;
+      return aNetA.xyz + d * aNetC.w;
+    }
+    float t = fract(aRand.z + uTime * aNetC.w * 1.6 * uMotion);
+    vec3 a = aNetA.xyz, b = aNetB, m = aNetC.xyz;
+    vec3 p = mix(mix(a, m, t), mix(m, b, t), t);
+    p += (vec3(aRand.x, aRand.y, aRand.w) - 0.5) * 0.035;
+    bool packet = aRand.y > 0.972;
+    sz = packet ? 1.35 : 0.8; al = 0.35 + 0.45 * aRand.w; hot = packet ? 1.0 : 0.0;
+    return p;
+  }
+  vec3 formOne(out float sz, out float al, out float hot){
+    vec3 p = aOne;
+    p += noise3(p * 2.0, uTime * 0.6) * 0.012 * uMotion;
+    float band = mod(uTime * 0.55, 6.0) - 2.6;
+    float sweep = exp(-pow(p.y - band, 2.0) / 0.012) * uMotion;
+    bool edge = abs(abs(aOne.z) - ${(ONE_DEPTH / 2).toFixed(3)}) < 0.001 && aRand.w > 0.78;
+    sz = 0.9 + sweep * 0.7; al = (edge ? 0.95 : 0.45 + 0.4 * aRand.y); hot = clamp(sweep * 1.4, 0.0, 1.0);
+    return p;
+  }
+  vec3 formAt(float f, out float sz, out float al, out float hot){
+    if (f < 0.5) return formZero(sz, al, hot);
+    if (f < 1.5) return formComp(sz, al, hot);
+    if (f < 2.5) return formNet(sz, al, hot);
+    return formOne(sz, al, hot);
+  }
+
   void main(){
-    vec4 mv = modelViewMatrix * vec4(position, 1.0);
+    float sA, aA, hA, sB, aB, hB;
+    vec3 from = formAt(uSeg, sA, aA, hA);
+    vec3 to = formAt(uSeg + 1.0, sB, aB, hB);
+    float delay = uSeg < 0.5 ? aDelay.x : uSeg < 1.5 ? aDelay.y : aDelay.z;
+    float span = 0.45;
+    float k = clamp((uT - delay * (1.0 - span)) / span, 0.0, 1.0);
+    float e = k < 0.5 ? 4.0 * k * k * k : 1.0 - pow(-2.0 * k + 2.0, 3.0) / 2.0;
+    float lift = sin(PI * e);
+    vec3 p = mix(from, to, e);
+    /* in flight: an arc out of the plane plus a turbulent drift, so the cloud flows rather than slides */
+    vec3 sw = normalize(vec3(aRand.x - 0.5, aRand.y - 0.5, aRand.z * 0.8 + 0.2));
+    p += sw * distance(from, to) * 0.32 * lift;
+    p += noise3(p * 1.3, uTime * 0.9) * 0.22 * lift;
+
+    vec4 mv = modelViewMatrix * vec4(p, 1.0);
     gl_Position = projectionMatrix * mv;
-    gl_PointSize = aSize * uScale * (8.0 / -mv.z);
-    vAlpha = aAlpha; vHot = aHot;
+    float depth = clamp(1.0 + (mv.z + 8.0) * 0.16, 0.45, 1.25);
+    float sz = mix(sA, sB, e) * mix(1.0, 0.85, lift);
+    gl_PointSize = sz * uPx * (8.0 / -mv.z);
+    vAlpha = mix(aA, aB, e) * depth;
+    vHot = mix(hA, hB, e);
   }`;
-const pointFrag = /* glsl */ `
-  /* Drawn on paper: a crisp dot, and for "hot" points (the point of intent, the pulses) an amber dot
-     with a soft amber glow around it. */
-  uniform vec3 uColor; uniform vec3 uHot; uniform float uGlow; varying float vAlpha; varying float vHot;
+
+const frag = /* glsl */ `
+  uniform vec3 uInk; uniform vec3 uAmber; varying float vAlpha; varying float vHot;
   void main(){
     float d = length(gl_PointCoord - 0.5);
-    float dot = 1.0 - smoothstep(0.2, 0.25, d);
-    float glow = 1.0 - smoothstep(0.0, 0.5, d); glow = glow * glow * (uGlow + vHot * 0.45);
-    vec3 col = mix(uColor, uHot, vHot);
-    float a = max(dot, glow) * vAlpha;
-    if (a < 0.004) discard;
-    gl_FragColor = vec4(mix(uHot, col, dot), a);
+    float a = 1.0 - smoothstep(0.32, 0.5, d);
+    a *= mix(vAlpha, 1.0, vHot);
+    if (a < 0.01) discard;
+    gl_FragColor = vec4(mix(uInk, uAmber, vHot), a);
   }`;
-const lineVert = /* glsl */ `
-  attribute float aAlpha; varying float vAlpha;
-  void main(){ vAlpha = aAlpha; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
-const lineFrag = /* glsl */ `
-  uniform vec3 uColor; uniform float uOpacity; varying float vAlpha;
-  void main(){ gl_FragColor = vec4(uColor, vAlpha * uOpacity); }`;
 
-/* Drawn on paper, like a technical drawing: ink dots and fine ink lines; amber marks what is alive. */
 /* Shader materials write their colour straight to the screen, so keep these in sRGB. */
 const INK = new THREE.Color("#1a1713").convertLinearToSRGB();
-const AMBER = new THREE.Color("#f5a524").convertLinearToSRGB();
+const AMBER = new THREE.Color("#e8930c").convertLinearToSRGB();
 
-function pointMaterial(color: THREE.Color = INK, glow = 0) {
-  return new THREE.ShaderMaterial({
-    vertexShader: pointVert, fragmentShader: pointFrag, transparent: true, depthWrite: false, blending: THREE.NormalBlending,
-    uniforms: { uScale: { value: 18 }, uColor: { value: color.clone() }, uHot: { value: AMBER.clone() }, uGlow: { value: glow } },
-  });
-}
-function lineMaterial(opacity: number) {
-  return new THREE.ShaderMaterial({
-    vertexShader: lineVert, fragmentShader: lineFrag, transparent: true, depthWrite: false, blending: THREE.NormalBlending,
-    uniforms: { uColor: { value: INK.clone() }, uOpacity: { value: opacity } },
-  });
-}
-function lineGeometry(edges: Edge[]) {
-  const g = new THREE.BufferGeometry();
-  g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(edges.length * 6), 3));
-  g.setAttribute("aAlpha", new THREE.BufferAttribute(new Float32Array(edges.length * 2), 1));
-  return g;
-}
-function pointGeometry(count: number) {
-  const g = new THREE.BufferGeometry();
-  g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(count * 3), 3));
-  g.setAttribute("aSize", new THREE.BufferAttribute(new Float32Array(count), 1));
-  g.setAttribute("aAlpha", new THREE.BufferAttribute(new Float32Array(count), 1));
-  g.setAttribute("aHot", new THREE.BufferAttribute(new Float32Array(count), 1));
-  return g;
-}
-
-/* Window-level pointer so the field reacts even though the canvas never receives events. */
+/* Window-level pointer so the sculpture reacts even though the canvas never receives events. */
 const pointer = { x: 0, y: 0 };
 if (typeof window !== "undefined") {
   window.addEventListener("pointermove", (e) => { pointer.x = (e.clientX / window.innerWidth) * 2 - 1; pointer.y = -((e.clientY / window.innerHeight) * 2 - 1); }, { passive: true });
 }
 
 type Mode = "hero" | "story";
-type FieldProps = { mode: Mode; progress?: MutableRefObject<number>; reduced: boolean };
+type FieldProps = { progress?: MutableRefObject<number>; reduced: boolean; count: number };
 
-function Field({ mode, progress, reduced }: FieldProps) {
+function Sculpture({ progress, reduced, count }: FieldProps) {
   const group = useRef<THREE.Group>(null);
-  const dustGroup = useRef<THREE.Group>(null);
-
   const res = useMemo(() => {
-    const nodes = pointGeometry(N), pulses = pointGeometry(PULSES), dust = pointGeometry(DUST);
-    const rnd = prng(7);
-    const dp = dust.getAttribute("position").array as Float32Array, ds = dust.getAttribute("aSize").array as Float32Array, da = dust.getAttribute("aAlpha").array as Float32Array;
-    for (let i = 0; i < DUST; i++) { dp[i * 3] = (rnd() - 0.5) * 13; dp[i * 3 + 1] = (rnd() - 0.5) * 8; dp[i * 3 + 2] = -1.5 - rnd() * 6; ds[i] = 0.26 + rnd() * 0.3; da[i] = 0.06 + rnd() * 0.12; }
-    (nodes.getAttribute("aHot").array as Float32Array)[0] = 1;
-    return {
-      nodes, pulses, dust,
-      ring: lineGeometry(FIELD.ringEdges), cluster: lineGeometry(FIELD.clusterEdges), net: lineGeometry(FIELD.netEdges), one: lineGeometry(FIELD.oneEdges),
-      nodeMat: pointMaterial(), pulseMat: pointMaterial(AMBER, 0.3), dustMat: pointMaterial(),
-      ringMat: lineMaterial(0.42), clusterMat: lineMaterial(0.3), netMat: lineMaterial(0.2), oneMat: lineMaterial(0.55),
-    };
-  }, []);
-  useEffect(() => () => { Object.values(res).forEach((r) => (r as { dispose?: () => void }).dispose?.()); }, [res]);
+    const geometry = buildParticles(count);
+    const material = new THREE.ShaderMaterial({
+      vertexShader: vert, fragmentShader: frag, transparent: true, depthWrite: false, blending: THREE.NormalBlending,
+      uniforms: {
+        uTime: { value: 0 }, uSeg: { value: 0 }, uT: { value: 0 }, uPx: { value: 3 }, uMotion: { value: reduced ? 0 : 1 },
+        uInk: { value: INK.clone() }, uAmber: { value: AMBER.clone() },
+      },
+    });
+    return { geometry, material };
+  }, [count, reduced]);
+  useEffect(() => () => { res.geometry.dispose(); res.material.dispose(); }, [res]);
 
-  /* Simulation state. */
-  const sim = useRef({
-    cur: (mode === "hero" && !reduced ? FIELD.cloud : FIELD.forms[0]).map((p) => [...p] as V3),
-    pres: [new Float32Array(N).fill(mode === "hero" && !reduced ? 0 : 1), new Float32Array(N), new Float32Array(N), new Float32Array(N)],
-    size: new Float32Array(N).fill(1), alpha: new Float32Array(N).fill(1),
-    start: -1, scale: 1, rotY: 0, rotX: 0,
-    pulses: Array.from({ length: PULSES }, (_, i) => ({ edge: (i * 7) % FIELD.netEdges.length, t: (i * 0.37) % 1, speed: 0.55 + ((i * 13) % 7) / 14 })),
-  });
+  const sim = useRef({ scale: 1, rotY: 0, rotX: 0, p: 0 });
 
   useFrame((state, rawDt) => {
     const s = sim.current;
     const dt = Math.min(rawDt, 1 / 24);
-    const time = state.clock.elapsedTime;
-    if (s.start < 0) s.start = time;
-    const { forms, delays, swirl, sizes, alphas } = FIELD;
-    const formWeights = [0, 0, 0, 0];
-    const sizeSets = [sizes.zero, sizes.scatter, sizes.network, sizes.one];
-    const alphaSets = [alphas.zero, alphas.scatter, alphas.network, alphas.one];
+    const time = reduced ? 0 : state.clock.elapsedTime;
+    const target = clamp01(progress?.current ?? 0);
+    s.p = reduced ? target : THREE.MathUtils.damp(s.p, target, 7, dt);
+    const segF = s.p * 3;
+    const seg = Math.min(2, Math.floor(segF));
+    const local = segF - seg;
+    const t = reduced ? (local < 0.5 ? 0 : 1) : smooth(0.12, 0.88, local);
 
-    const place = (i: number, from: V3, to: V3, e: number, out: V3) => {
-      const mx = (from[0] + to[0]) / 2, my = (from[1] + to[1]) / 2, mz = (from[2] + to[2]) / 2;
-      const d = dist(from, to) * 0.42, w = swirl[i];
-      const cx = mx + w[0] * d, cy = my + w[1] * d, cz = mz + w[2] * d;
-      const u = 1 - e;
-      out[0] = u * u * from[0] + 2 * u * e * cx + e * e * to[0];
-      out[1] = u * u * from[1] + 2 * u * e * cy + e * e * to[1];
-      out[2] = u * u * from[2] + 2 * u * e * cz + e * e * to[2];
-    };
-    const target: V3 = [0, 0, 0];
+    const u = res.material.uniforms;
+    u.uTime.value = time; u.uSeg.value = seg; u.uT.value = t;
 
-    if (mode === "hero") {
-      const ip = reduced ? 1 : clamp01((time - s.start - 0.25) / 2.8);
-      formWeights[0] = 1;
-      for (let i = 0; i < N; i++) {
-        const local = reduced ? 1 : clamp01((ip - FIELD.delays[0][i] * 0.42) / 0.58);
-        const e = easeOutExpo(local);
-        place(i, FIELD.cloud[i], forms[0][i], e, target);
-        const breathe = reduced ? 0 : Math.sin(time * 0.9 + i * 0.33) * 0.014 * e;
-        s.cur[i][0] = target[0] * (1 + breathe); s.cur[i][1] = target[1] * (1 + breathe); s.cur[i][2] = target[2];
-        s.pres[0][i] = e;
-        const heart = i === 0 && !reduced ? 1 + Math.sin(time * 2.1) * 0.18 : 1;
-        s.size[i] = sizes.zero[i] * heart * (0.55 + 0.45 * e);
-        s.alpha[i] = 0.25 + 0.75 * e;
-      }
-    } else {
-      const p = clamp01(progress?.current ?? 0);
-      const segF = p * 3;
-      const seg = Math.min(2, Math.floor(segF));
-      const local = segF - seg;
-      const t = reduced ? (local < 0.5 ? 0 : 1) : smooth(0.16, 0.84, local);
-      formWeights[seg] = 1 - t; formWeights[seg + 1] = t;
-      const from = forms[seg], to = forms[seg + 1], delay = delays[seg];
-      const span = 0.5;
-      for (let i = 0; i < N; i++) {
-        const e = reduced ? t : easeInOut(clamp01((t - delay[i] * (1 - span)) / span));
-        place(i, from[i], to[i], e, target);
-        const lambda = reduced ? 1000 : 9;
-        for (let c = 0; c < 3; c++) s.cur[i][c] = THREE.MathUtils.damp(s.cur[i][c], target[c], lambda, dt);
-        for (let f = 0; f < 4; f++) s.pres[f][i] = f === seg ? 1 - e : f === seg + 1 ? e : 0;
-        let sz = sizeSets[seg][i] * (1 - e) + sizeSets[seg + 1][i] * e;
-        const al = alphaSets[seg][i] * (1 - e) + alphaSets[seg + 1][i] * e;
-        if (i === 0) sz *= 1 + Math.sin(time * 2.1) * 0.12 * s.pres[0][i];
-        /* "ONE": a current runs through the product, flag to base. */
-        if (!reduced && s.pres[3][i] > 0) {
-          const wave = (time * 0.22) % 1.35 - 0.15;
-          sz *= 1 + 0.75 * s.pres[3][i] * Math.exp(-Math.pow(FIELD.pathPos[i] - wave, 2) / 0.0035);
-        }
-        s.size[i] = sz; s.alpha[i] = al;
-      }
-    }
-
-    /* Nodes → GPU. */
-    const np = res.nodes.getAttribute("position") as THREE.BufferAttribute, ns = res.nodes.getAttribute("aSize") as THREE.BufferAttribute, na = res.nodes.getAttribute("aAlpha") as THREE.BufferAttribute;
-    const npa = np.array as Float32Array, nsa = ns.array as Float32Array, naa = na.array as Float32Array;
-    for (let i = 0; i < N; i++) { npa[i * 3] = s.cur[i][0]; npa[i * 3 + 1] = s.cur[i][1]; npa[i * 3 + 2] = s.cur[i][2]; nsa[i] = s.size[i]; naa[i] = s.alpha[i]; }
-    np.needsUpdate = ns.needsUpdate = na.needsUpdate = true;
-
-    /* Edges: each edge appears only once both of its nodes have arrived in that form. */
-    const writeEdges = (geo: THREE.BufferGeometry, edges: Edge[], pres: Float32Array) => {
-      const pos = geo.getAttribute("position") as THREE.BufferAttribute, al = geo.getAttribute("aAlpha") as THREE.BufferAttribute;
-      const pa = pos.array as Float32Array, aa = al.array as Float32Array;
-      for (let e = 0; e < edges.length; e++) {
-        const [a, b] = edges[e], o = e * 6, A = s.cur[a], B = s.cur[b];
-        pa[o] = A[0]; pa[o + 1] = A[1]; pa[o + 2] = A[2]; pa[o + 3] = B[0]; pa[o + 4] = B[1]; pa[o + 5] = B[2];
-        const v = Math.pow(Math.min(pres[a], pres[b]), 3);
-        aa[e * 2] = v; aa[e * 2 + 1] = v;
-      }
-      pos.needsUpdate = al.needsUpdate = true;
-    };
-    writeEdges(res.ring, FIELD.ringEdges, s.pres[0]);
-    if (mode === "story") {
-      writeEdges(res.cluster, FIELD.clusterEdges, s.pres[1]);
-      writeEdges(res.net, FIELD.netEdges, s.pres[2]);
-      writeEdges(res.one, FIELD.oneEdges, s.pres[3]);
-
-      /* Data pulses travel layer to layer through the network. */
-      const pp = res.pulses.getAttribute("position") as THREE.BufferAttribute, ps = res.pulses.getAttribute("aSize") as THREE.BufferAttribute, pa = res.pulses.getAttribute("aAlpha") as THREE.BufferAttribute;
-      const ppa = pp.array as Float32Array, psa = ps.array as Float32Array, paa = pa.array as Float32Array;
-      for (let k = 0; k < PULSES; k++) {
-        const pl = s.pulses[k];
-        if (!reduced) pl.t += dt * pl.speed;
-        if (pl.t >= 1) {
-          pl.t -= 1;
-          const b = FIELD.netEdges[pl.edge][1];
-          const nexts = FIELD.out[b];
-          if (nexts.length) pl.edge = nexts[Math.floor(Math.random() * nexts.length)];
-          else { const start = FIELD.layerNodes[0][Math.floor(Math.random() * FIELD.layerNodes[0].length)]; pl.edge = FIELD.out[start][Math.floor(Math.random() * FIELD.out[start].length)]; }
-        }
-        const [a, b] = FIELD.netEdges[pl.edge];
-        const A = s.cur[a], B = s.cur[b];
-        ppa[k * 3] = A[0] + (B[0] - A[0]) * pl.t; ppa[k * 3 + 1] = A[1] + (B[1] - A[1]) * pl.t; ppa[k * 3 + 2] = A[2] + (B[2] - A[2]) * pl.t;
-        psa[k] = 0.8;
-        paa[k] = reduced ? 0 : Math.pow(Math.min(s.pres[2][a], s.pres[2][b]), 4) * Math.sin(Math.PI * pl.t) * 0.95;
-      }
-      pp.needsUpdate = ps.needsUpdate = pa.needsUpdate = true;
-    }
-
-    /* Fit the blended form into whatever box the canvas has. */
+    const w = [0, 0, 0, 0]; w[seg] = 1 - t; w[seg + 1] = t;
     const vw = state.viewport.width, vh = state.viewport.height;
     let fit = 0;
-    for (let f = 0; f < 4; f++) fit += formWeights[f] * Math.min(1.12, (vw * 0.92) / EXTENTS[f][0], (vh * 0.9) / EXTENTS[f][1]);
+    for (let f = 0; f < 4; f++) fit += w[f] * Math.min(1.15, (vw * 0.92) / EXTENTS[f][0], (vh * 0.9) / EXTENTS[f][1]);
     s.scale = reduced ? fit : THREE.MathUtils.damp(s.scale, fit, 6, dt);
-
-    const px = Math.min(state.size.height, state.size.width * 1.25) * 0.028 * Math.min(state.viewport.dpr, 2);
-    res.nodeMat.uniforms.uScale.value = px * s.scale;
-    res.pulseMat.uniforms.uScale.value = px * s.scale;
-    res.dustMat.uniforms.uScale.value = px * 0.9;
+    u.uPx.value = Math.min(state.size.height, state.size.width * 1.3) * 0.0046 * state.viewport.dpr * Math.sqrt(s.scale);
 
     if (group.current) {
       group.current.scale.setScalar(s.scale);
-      let ty: number, tx: number;
-      if (mode === "hero") {
-        ty = reduced ? 0 : Math.sin(time * 0.23) * 0.34 + pointer.x * 0.28;
-        tx = reduced ? 0 : Math.sin(time * 0.17) * 0.07 - pointer.y * 0.16;
-      } else {
-        const sc = formWeights[1], nw = formWeights[2];
-        ty = reduced ? 0 : sc * Math.sin(time * 0.21) * 0.5 - nw * 0.08 + pointer.x * 0.14;
-        tx = reduced ? 0 : sc * 0.12 + nw * 0.03 - pointer.y * 0.08;
-      }
-      s.rotY = THREE.MathUtils.damp(s.rotY, ty, 2.4, dt);
-      s.rotX = THREE.MathUtils.damp(s.rotX, tx, 2.4, dt);
+      /* Each form turns just enough to show it is a volume, never a flat picture. */
+      const swing = [0.42, 0.3, 0.26, 0.5];
+      let sw = 0; for (let f = 0; f < 4; f++) sw += w[f] * swing[f];
+      const ty = reduced ? -0.28 : Math.sin(time * 0.22) * sw - 0.12 + pointer.x * 0.18;
+      const tx = reduced ? 0.08 : Math.sin(time * 0.15) * 0.08 + 0.06 - pointer.y * 0.1;
+      s.rotY = THREE.MathUtils.damp(s.rotY, ty, 2.2, dt);
+      s.rotX = THREE.MathUtils.damp(s.rotX, tx, 2.2, dt);
       group.current.rotation.set(s.rotX, s.rotY, 0);
-    }
-    if (dustGroup.current && !reduced) {
-      dustGroup.current.rotation.y = time * 0.012 + pointer.x * 0.05;
-      dustGroup.current.position.x = pointer.x * -0.18;
-      dustGroup.current.position.y = pointer.y * -0.12;
     }
   });
 
-  return (
-    <>
-      <group ref={dustGroup}><points geometry={res.dust} material={res.dustMat} frustumCulled={false} /></group>
-      <group ref={group}>
-        <lineSegments geometry={res.ring} material={res.ringMat} frustumCulled={false} />
-        {mode === "story" && <>
-          <lineSegments geometry={res.cluster} material={res.clusterMat} frustumCulled={false} />
-          <lineSegments geometry={res.net} material={res.netMat} frustumCulled={false} />
-          <lineSegments geometry={res.one} material={res.oneMat} frustumCulled={false} />
-          <points geometry={res.pulses} material={res.pulseMat} frustumCulled={false} />
-        </>}
-        <points geometry={res.nodes} material={res.nodeMat} frustumCulled={false} />
-      </group>
-    </>
-  );
+  return <group ref={group}><points geometry={res.geometry} material={res.material} frustumCulled={false} /></group>;
 }
 
-export default function ZeroOneScene({ mode = "story", progress, reduced = false }: { mode?: Mode; progress?: MutableRefObject<number>; reduced?: boolean }) {
+export default function ZeroOneScene({ progress, reduced = false }: { mode?: Mode; progress?: MutableRefObject<number>; reduced?: boolean }) {
   const host = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(false);
+  const [count, setCount] = useState(0);
   useEffect(() => {
     const el = host.current; if (!el) return;
+    const small = window.matchMedia("(max-width: 767px), (pointer: coarse)").matches;
+    setCount(small ? 6500 : 11000);
     const io = new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting), { rootMargin: "120px 0px" });
     io.observe(el);
     return () => io.disconnect();
   }, []);
   return (
     <div ref={host} style={{ position: "absolute", inset: 0 }}>
-      <Canvas
+      {count > 0 && <Canvas
         frameloop={visible ? "always" : "never"}
         camera={{ position: [0, 0, 8], fov: 35 }}
-        dpr={[1, 1.75]}
+        dpr={[1, 2]}
         gl={{ alpha: true, antialias: true, powerPreference: "high-performance" }}
         onCreated={({ gl }) => gl.setClearColor(0x000000, 0)}
         fallback={null}
         style={{ pointerEvents: "none" }}
       >
-        <Field mode={mode} progress={progress} reduced={reduced} />
-      </Canvas>
+        <Sculpture progress={progress} reduced={reduced} count={count} />
+      </Canvas>}
     </div>
   );
 }
