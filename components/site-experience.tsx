@@ -45,7 +45,7 @@ function Art({ kind }: { kind: string }) {
   return <div className="art engine-art"><div className="tree"><b data-pop>MAX</b><i data-grow /><section><span data-pop>MIN</span><span data-pop>MIN</span><span data-pop>MIN</span></section></div><small>SEARCH TREE / DEPTH 06</small></div>;
 }
 
-function SectionIndex({ left, right }: { left: string; right: string }) {
+function SectionIndex({ left = "", right }: { left?: string; right: string }) {
   return <div className="section-index" data-index><span>{left}</span><span>{right}</span><i className="rule" aria-hidden="true" /></div>;
 }
 
@@ -232,7 +232,6 @@ export default function SiteExperience() {
     <header ref={header} className="site-header" data-theme="light">
       <div className="container header-inner">
         <a className="brand" href="#top" aria-label="02/ONE home" onClick={close}><span className="brand-symbol">02</span><span className="brand-slash">/</span><span>ONE</span><span className="brand-period">.</span></a>
-        <div className="header-note">INDEPENDENT APPLIED AI STUDIO</div>
         <button className="mobile-menu-button" onClick={() => setMenu(!menu)} aria-label={menu ? "Close menu" : "Open menu"} aria-expanded={menu} aria-controls="main-nav">{menu ? <X size={22} strokeWidth={1.6} /> : <Menu size={22} strokeWidth={1.6} />}</button>
         <nav id="main-nav" className={menu ? "main-nav is-open" : "main-nav"} aria-label="Main navigation">
           <a href="#work" onClick={close} style={navStyle(0)}>Selected work</a><a href="#principle" onClick={close} style={navStyle(1)}>The principle</a><a href="#about" onClick={close} style={navStyle(2)}>About</a><a className="nav-contact" href="#contact" onClick={close} style={navStyle(3)}>Let&apos;s talk <ArrowUpRight size={15} /></a>
@@ -245,14 +244,13 @@ export default function SiteExperience() {
         <div className="hero-bg" aria-hidden="true"><HeroField reduced={reduced} /><div className="hero-blur hero-blur-3" /><div className="hero-blur hero-blur-2" /><div className="hero-blur hero-blur-1" /><div className="hero-fade" /></div>
         <div className="container hero-inner">
           <div className="hero-main">
-            <div className="hero-kicker" data-intro><span className="status-pip" /> IDEAS INTO SYSTEMS. SYSTEMS INTO PRODUCTS.</div>
+            <div className="hero-kicker" data-intro><span className="status-pip" /> Applied AI and Data-Driven Decision</div>
             <h1 className="hero-title"><span className="hero-line"><span className="hero-line-inner">FROM ZERO</span></span><span className="hero-line hero-line-two"><span className="hero-line-inner">TO <i>ONE</i><b>.</b></span><span className="hero-underline" aria-hidden="true" /></span></h1>
             <p className="hero-copy" data-intro>We turn complex problems into <em>intelligent products.</em></p>
             <div className="hero-actions" data-intro><a className="button button-primary" href="#work">Explore selected work <ArrowDown size={16} /></a><a className="button button-outline" href="#contact">Start a conversation <ArrowUpRight size={16} /></a></div>
           </div>
-          <div className="hero-aside" data-intro><span className="micro-label">WHAT WE BUILD</span><p>AI agents / Applied intelligence / Decision systems / Automation</p></div>
         </div>
-        <div className="container"><div className="hero-footer" data-intro><span>APPLIED AI · ENGINEERING · SYSTEMS</span><span>SCROLL TO EXPLORE <ArrowDown size={13} /></span><span>MAASTRICHT / NL</span></div></div>
+        <div className="container"><div className="hero-footer" data-intro><span>SCROLL TO EXPLORE <ArrowDown size={13} /></span></div></div>
       </section>
 
       <section className="manifesto section" data-theme="light">
@@ -276,14 +274,13 @@ export default function SiteExperience() {
             <div className="stage-grid" aria-hidden="true" />
             <div className="scene-canvas" aria-hidden="true"><ZeroOneScene mode="story" progress={progress} reduced={reduced} /></div>
             <div className="container stage-hud">
-              <div className="scene-topline"><span><i /> LIVE SYSTEM STUDY</span><span>NODE FIELD / 072</span></div>
               <div className="scene-bottomline"><span>IDEA <i>→</i> STRUCTURE <i>→</i> PRODUCT</span><span>SCROLL TO MORPH</span></div>
               <div className="scene-corner scene-corner-tl" /><div className="scene-corner scene-corner-br" />
             </div>
             <div className="scene-progress"><i /></div>
           </div>
           <div className="container story-chapters">
-            {chapters.map((c) => <article className="story-chapter" key={c.n}><div className="chapter-body"><div className="chapter-meta"><span>{c.n}</span><span>{c.label}</span></div><h3>{c.title}</h3><p>{c.copy}</p><span className="chapter-foot">02/ONE — {c.n} / 04</span></div></article>)}
+            {chapters.map((c) => <article className="story-chapter" key={c.n}><div className="chapter-body"><div className="chapter-meta"><span>{c.n}</span><span>{c.label}</span></div><h3>{c.title}</h3><p>{c.copy}</p></div></article>)}
           </div>
         </div>
         <div className="container"><div className="principle-outro" data-fade><span className="outro-mark">02<span>/</span>ONE</span><p>Less talk about the possible.<br /><strong>More proof in what works.</strong></p><a href="#work">See the work <ArrowUpRight size={15} /></a></div></div>
@@ -305,11 +302,11 @@ export default function SiteExperience() {
 
       <section id="about" className="about section" data-theme="light">
         <div className="container">
-          <SectionIndex left="04 / THE BUILDER" right="BUSINESS ANALYTICS × APPLIED AI" />
+          <SectionIndex right="BUSINESS ANALYTICS × APPLIED AI" />
           <div className="about-grid">
-            <div className="about-title"><span className="section-eyebrow" data-fade>ARTHUR MAARSCHALKERWEERD</span><h2 className="display" data-split>Analytical<br />thinking.<br /><em>Practical</em><br />building<span className="accent">.</span></h2></div>
+            <div className="about-title"><h2 className="display" data-split>Analytical<br />thinking.<br /><em>Practical</em><br />building<span className="accent">.</span></h2></div>
             <div className="about-content" data-fade><p className="about-lead">I build at the intersection of applied AI, data and business problem-solving.</p><p>My background is in Business Analytics. I enjoy taking an ambiguous business or operational problem, understanding the data and constraints, and turning it into something that works.</p><p>My projects span LLM-powered workflows, machine learning, explainability, search algorithms and operations research. I care about more than a convincing demo: I make assumptions explicit, validate outputs and understand where a system fails.</p>
-              <div className="about-facts"><div><span>BASE</span><b>Maastricht, Netherlands</b></div><div><span>EDUCATION</span><b>BSc Business Analytics · Maastricht University</b></div><div><span>LANGUAGES</span><b>Spanish · Dutch · English</b></div><div><span>FOCUS</span><b>Applied AI · Agentic systems · Decision software</b></div></div>
+              <div className="about-facts"><div><span>LANGUAGES</span><b>Spanish · Dutch · English</b></div><div><span>FOCUS</span><b>Applied AI · Agentic systems · Decision software</b></div></div>
               <div className="about-links"><a href="https://github.com/AlteaMaastricht" target="_blank" rel="noreferrer"><Github size={17} /> GitHub <ArrowUpRight size={14} /></a><a href="https://www.linkedin.com/in/arthur-maars/" target="_blank" rel="noreferrer"><Linkedin size={17} /> LinkedIn <ArrowUpRight size={14} /></a></div>
             </div>
           </div>
@@ -318,11 +315,11 @@ export default function SiteExperience() {
 
       <section className="toolkit section" data-theme="light">
         <div className="container">
-          <SectionIndex left="05 / TOOLKIT" right="THE RIGHT TOOL FOR THE PROBLEM." />
+          <SectionIndex right="THE RIGHT TOOL FOR THE PROBLEM." />
           <div className="toolkit-grid" data-rules>
-            <div><span className="toolkit-number">01</span><h3>AI & intelligence</h3><p>LLM applications · Agent workflows · NLP · PyTorch · scikit-learn · Explainable AI</p></div>
-            <div><span className="toolkit-number">02</span><h3>Software & APIs</h3><p>Python · C++ · FastAPI · Flask · REST · Git · Docker · pytest</p></div>
-            <div><span className="toolkit-number">03</span><h3>Data & analytics</h3><p>SQL · PostgreSQL · MySQL · pandas · NumPy · SciPy · R</p></div>
+            <div><span className="toolkit-number">01</span><h3>AI</h3><p>LLM applications · Agent workflows · NLP · PyTorch · scikit-learn · Explainable AI</p></div>
+            <div><span className="toolkit-number">02</span><h3>Software</h3><p>Python · C++ · FastAPI · Flask · REST · Git · Docker · pytest</p></div>
+            <div><span className="toolkit-number">03</span><h3>Data-analytics</h3><p>SQL · PostgreSQL · MySQL · pandas · NumPy · SciPy · R</p></div>
             <div><span className="toolkit-number">04</span><h3>Optimization</h3><p>OR-Tools · PuLP · NetworkX · MILP · Simulated Annealing</p></div>
           </div>
         </div>
