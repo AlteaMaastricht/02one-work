@@ -1,0 +1,143 @@
+.page {
+  padding-block: 24px var(--space);
+}
+.head {
+  border-top: 1px solid var(--rule);
+  margin-top: 20px;
+  padding-top: clamp(30px, 5vw, 80px);
+}
+.head h1 {
+  font-size: clamp(56px, 8.9vw, 152px);
+  line-height: 0.9;
+  font-weight: 660;
+  letter-spacing: -0.052em;
+  max-width: 14ch;
+  margin: 22px 0;
+  overflow-wrap: break-word;
+}
+.head h1 span {
+  color: var(--signal);
+}
+.subtitle {
+  font-size: clamp(20px, 2vw, 32px);
+  letter-spacing: -0.035em;
+  margin: 0 0 36px;
+}
+.spread {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+}
+.art {
+  aspect-ratio: 1.9;
+}
+.result {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  padding: clamp(24px, 4vw, 72px);
+  background: var(--ink);
+  color: var(--paper);
+}
+.result strong {
+  font-size: clamp(44px, 5vw, 90px);
+  line-height: 1.1;
+  letter-spacing: -0.062em;
+}
+.result p {
+  margin: 5px 0 16px;
+}
+.result a {
+  color: var(--signal);
+}
+.editorial {
+  margin: clamp(36px, 7vw, 110px) 0;
+}
+.editorial section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
+  gap: var(--gap);
+  padding: clamp(24px, 4vw, 60px) 0;
+  border-top: 1px solid var(--rule);
+}
+.editorial h2 {
+  font: 500 12px/1.6 var(--mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  margin: 4px 0;
+}
+.editorial h3 {
+  font-size: clamp(28px, 3.2vw, 58px);
+  line-height: 1.04;
+  letter-spacing: -0.05em;
+  margin: 0 0 16px;
+}
+.editorial p {
+  max-width: 60ch;
+  margin: 0 0 0.85em;
+}
+.steps {
+  border-top: 1px solid var(--rule);
+  margin-top: 24px;
+}
+.steps details {
+  border-bottom: 1px solid var(--rule);
+}
+.steps summary {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 12px 2px;
+  font-weight: 600;
+  list-style: none;
+  cursor: pointer;
+  min-height: 48px;
+}
+.steps summary::-webkit-details-marker {
+  display: none;
+}
+.steps svg {
+  margin-left: auto;
+}
+.steps details[open] svg {
+  transform: rotate(45deg);
+}
+.steps p {
+  padding-block: 0 14px;
+  color: var(--muted);
+}
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 18px;
+  margin-top: 24px;
+}
+.next {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  border-top: 1px solid var(--ink);
+  padding-block: 22px;
+  align-items: center;
+  gap: 12px;
+}
+.next span {
+  grid-column: 1 / -1;
+}
+.next strong {
+  font-size: clamp(24px, 4vw, 60px);
+  line-height: 1.05;
+  letter-spacing: -0.05em;
+}
+@media (max-width: 700px) {
+  .spread,
+  .editorial section {
+    grid-template-columns: 1fr;
+  }
+  .editorial section {
+    gap: 14px;
+  }
+  .art {
+    aspect-ratio: 1.65;
+  }
+}
