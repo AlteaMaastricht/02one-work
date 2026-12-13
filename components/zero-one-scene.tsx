@@ -33,7 +33,7 @@ const len = (a: V3) => Math.hypot(a[0], a[1], a[2]);
 const COMPONENTS: [V3, number][] = [
   [[-1.55, 1.05, 0.35], 0.58], [[1.35, 1.2, -0.45], 0.44], [[1.45, -1.05, 0.5], 0.66], [[-1.25, -1.15, -0.3], 0.4], [[0.02, 0.02, 0.15], 0.22],
 ];
-const LINKS: [number, number][] = [[0, 4], [1, 4], [2, 4], [3, 4], [0, 3], [1, 2], [0, 1]];
+const LINKS: [number, number][] = [[0, 4], [2, 4], [0, 3], [1, 2], [0, 1], [3, 4], [1, 4]];
 
 /* 03 network: four layers of nodes in depth; each node feeds its two nearest in the next layer. */
 function buildNetwork() {
@@ -44,10 +44,10 @@ function buildNetwork() {
   counts.forEach((c, l) => {
     const ids: number[] = [];
     for (let j = 0; j < c; j++) {
-      const y = (j - (c - 1) / 2) * (c > 3 ? 0.68 : 0.95) + (rnd() - 0.5) * 0.12;
-      const z = (rnd() - 0.5) * 1.3;
+      const y = (j - (c - 1) / 2) * (c > 3 ? 0.68 : 0.95) + (rnd() - 0.5) * 0.3;
+      const z = (rnd() - 0.5) * 0.7;
       ids.push(nodes.length);
-      nodes.push({ p: [-2.1 + l * 1.4, y, z], r: c === 3 ? 0.17 : 0.11 });
+      nodes.push({ p: [-2.1 + l * 1.4 + (rnd() - 0.5) * 0.3, y, z], r: c === 3 ? 0.16 : 0.11 });
     }
     layers.push(ids);
   });
@@ -59,7 +59,7 @@ function buildNetwork() {
       if (layers[l].length < layers[l + 1].length) edges.push([a, near[2]]);
     }
   }
-  return { nodes, edges };
+  return { nodes, edges, hub: layers[1][2] };
 }
 const NET = buildNetwork();
 
@@ -107,8 +107,10 @@ function buildParticles(count: number) {
   const aDelay = new Float32Array(count * 3);
   const position = new Float32Array(count * 3);
 
+  const gauss = () => Math.sqrt(-2 * Math.log(1 - rnd())) * Math.cos(2 * Math.PI * rnd());
+  const gauss3 = (k: number): V3 => [gauss() * k, gauss() * k, gauss() * k];
   const sphereDir = (): V3 => { const z = rnd() * 2 - 1, th = rnd() * Math.PI * 2, r = Math.sqrt(1 - z * z); return [Math.cos(th) * r, Math.sin(th) * r, z]; };
-  const compWeights = COMPONENTS.map(([, r]) => r * r);
+  const compWeights = COMPONENTS.map(([, r], i) => (i === 4 ? 0 : r * r));
   const compTotal = compWeights.reduce((a, b) => a + b, 0);
   const pickComp = () => { let x = rnd() * compTotal; for (let i = 0; i < compWeights.length; i++) { x -= compWeights[i]; if (x <= 0) return i; } return 0; };
   const edgeLen = NET.edges.map(([a, b]) => len(sub(NET.nodes[a].p, NET.nodes[b].p)));
@@ -121,16 +123,16 @@ function buildParticles(count: number) {
     aRand.set(r4, i * 4);
 
     /* 01 — torus "0" with an amber core */
-    const core = r4[0] < 0.035;
+    const core = r4[0] < 0.0045;
     const u = rnd() * Math.PI * 2, v = rnd() * Math.PI * 2;
-    const tube = core ? Math.pow(rnd(), 0.6) * 0.2 : 0.3 * (0.78 + 0.22 * Math.sqrt(rnd()));
+    const tube = core ? Math.pow(rnd(), 0.8) * 0.17 : 0.36 * Math.pow(rnd(), 2.0) * (rnd() < 0.5 ? -1 : 1) + (rnd() - 0.5) * 0.04;
     aZero.set([u, v, tube, core ? 1 : 0], i * 4);
 
     /* 02 — components */
     const roll = r4[1];
     if (core) {
-      const [c, r] = COMPONENTS[4], d = sphereDir();
-      aComp.set([...c, r * (0.25 + 0.75 * Math.cbrt(rnd()))], i * 4); aCompDir.set([...d, 0], i * 4);
+      const [c, r] = COMPONENTS[4];
+      aComp.set([...c, 1], i * 4); aCompDir.set([...gauss3(r * 0.4), 0], i * 4);
     } else if (roll < 0.24) {
       const d = sphereDir(), r = 2.2 + rnd() * 1.4;
       aComp.set([0, 0, 0, r], i * 4); aCompDir.set([d[0] * 1.15, d[1] * 0.8, d[2] * 0.9, 1], i * 4);
@@ -138,18 +140,18 @@ function buildParticles(count: number) {
       const [a, b] = LINKS[Math.floor(rnd() * LINKS.length)];
       aComp.set([...COMPONENTS[a][0], 0], i * 4); aCompDir.set([...COMPONENTS[b][0], 2], i * 4);
     } else {
-      const k = pickComp(), d = sphereDir();
-      aComp.set([...COMPONENTS[k][0], COMPONENTS[k][1] * (0.93 + 0.07 * rnd())], i * 4); aCompDir.set([...d, 0], i * 4);
+      const k = pickComp();
+      aComp.set([...COMPONENTS[k][0], 1], i * 4); aCompDir.set([...gauss3(COMPONENTS[k][1] * 0.42), 0], i * 4);
     }
 
     /* 03 — network */
-    if (r4[2] < 0.17) {
-      const n = NET.nodes[Math.floor(rnd() * NET.nodes.length)], d = sphereDir();
-      aNetA.set([...n.p, 0], i * 4); aNetB.set(d, i * 3); aNetC.set([0, 0, 0, n.r * (0.75 + 0.25 * rnd())], i * 4);
+    if (core || r4[2] < 0.32) {
+      const n = core ? NET.nodes[NET.hub] : NET.nodes[Math.floor(rnd() * NET.nodes.length)];
+      aNetA.set([...n.p, 0], i * 4); aNetB.set(gauss3(n.r * (core ? 0.5 : 0.8)), i * 3); aNetC.set([0, 0, 0, n.r], i * 4);
     } else {
       const [a, b] = NET.edges[pickEdge()], A = NET.nodes[a].p, B = NET.nodes[b].p;
-      const m: V3 = [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2 + (B[1] - A[1]) * 0.1, (A[2] + B[2]) / 2 + 0.35];
-      aNetA.set([...A, 1], i * 4); aNetB.set(B, i * 3); aNetC.set([...m, 0.09 + rnd() * 0.07], i * 4);
+      const m: V3 = [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2 + (B[1] - A[1]) * 0.08, (A[2] + B[2]) / 2 + 0.16];
+      aNetA.set([...A, 1], i * 4); aNetB.set(B, i * 3); aNetC.set([...m, 0.05 + rnd() * 0.05], i * 4);
     }
 
     /* 04 — the numeral: faces, walls, and extra weight on the silhouette edges */
@@ -201,112 +203,111 @@ const vert = /* glsl */ `
   attribute vec4 aRand; attribute vec4 aZero; attribute vec4 aComp; attribute vec4 aCompDir;
   attribute vec4 aNetA; attribute vec3 aNetB; attribute vec4 aNetC; attribute vec3 aOne; attribute vec3 aDelay;
   uniform float uTime; uniform float uSeg; uniform float uT; uniform float uPx; uniform float uMotion;
-  varying float vAlpha; varying float vHot;
+  varying float vAlpha; varying float vHot; varying float vStar; varying float vFlare;
 
   const float PI = 3.14159265;
   mat2 rot(float a){ float c = cos(a), s = sin(a); return mat2(c, -s, s, c); }
   vec3 noise3(vec3 p, float t){
     return vec3(sin(p.y * 1.7 + t + aRand.x * 6.28), sin(p.z * 1.9 + t * 1.13 + aRand.y * 6.28), sin(p.x * 1.5 + t * 0.87 + aRand.z * 6.28));
   }
-
-  /* Each form returns position (xyz) and writes size / alpha / hot. */
-  vec3 formZero(out float sz, out float al, out float hot){
-    float u = aZero.x + uTime * (0.11 + aRand.w * 0.05) * uMotion;
-    float v = aZero.y + uTime * 0.35 * uMotion;
+  /* Every form is a patch of night sky: mostly faint stars, a few bright ones. al is a density weight. */
+  vec3 formZero(out float al){
+    float u = aZero.x + uTime * (0.05 + aRand.w * 0.03) * uMotion;
     if (aZero.w > 0.5) {
-      vec3 d = normalize(vec3(cos(v) * sin(u), sin(v) * sin(u), cos(u)) + 1e-4);
-      float beat = 1.0 + sin(uTime * 2.2) * 0.12 * uMotion;
-      sz = 1.45; al = 1.0; hot = 1.0;
-      return d * aZero.z * beat;
+      vec3 d = vec3(cos(aZero.y) * sin(u), sin(aZero.y) * sin(u), cos(u));
+      al = 1.0; return d * aZero.z;
     }
-    float r = aZero.z * cos(v);
-    sz = 0.95; al = 0.5 + 0.5 * aRand.y; hot = step(0.985, aRand.x);
-    return vec3(cos(u) * (1.3 + r), sin(u) * (1.88 + r), aZero.z * sin(v) * 1.1);
+    float r = aZero.z * cos(aZero.y);
+    al = 1.0 - 0.6 * smoothstep(0.08, 0.36, abs(aZero.z));
+    return vec3(cos(u) * (1.3 + r), sin(u) * (1.88 + r), aZero.z * sin(aZero.y) * 0.9);
   }
-  vec3 formComp(out float sz, out float al, out float hot){
+  vec3 formComp(out float al){
     float kind = aCompDir.w;
     if (kind < 0.5) {
       vec3 d = aCompDir.xyz;
-      float spin = uTime * (0.25 + 0.2 * fract(aComp.x * 3.1)) * uMotion * (aComp.y > 0.0 ? 1.0 : -1.0);
-      d.xz = rot(spin) * d.xz; d.xy = rot(0.35) * d.xy;
-      bool core = length(aComp.xyz) < 0.3;
-      sz = core ? 1.3 : 0.95; al = 0.45 + 0.55 * aRand.y; hot = core ? 1.0 : 0.0;
-      return aComp.xyz + d * aComp.w;
+      float spin = uTime * 0.12 * uMotion * (aComp.y > 0.0 ? 1.0 : -1.0);
+      d.xz = rot(spin) * d.xz;
+      al = 1.0; return aComp.xyz + d;
     }
     if (kind < 1.5) {
       vec3 p = aCompDir.xyz * aComp.w;
-      p += noise3(p, uTime * 0.25) * 0.18 * uMotion;
-      sz = 0.7; al = 0.18 + 0.2 * aRand.y; hot = 0.0;
-      return p;
+      p += noise3(p, uTime * 0.2) * 0.14 * uMotion;
+      al = 0.4; return p;
     }
-    float t = fract(aRand.z + uTime * (0.08 + aRand.w * 0.06) * uMotion);
-    vec3 a = aComp.xyz, b = aCompDir.xyz, m = (a + b) * 0.5 + vec3(0.0, 0.0, 0.45) + vec3(aRand.x - 0.5, aRand.y - 0.5, 0.0) * 0.06;
-    vec3 p = mix(mix(a, m, t), mix(m, b, t), t);
-    sz = 0.85; al = 0.55 * sin(PI * t) + 0.1; hot = step(0.8, aRand.y) * sin(PI * t);
+    /* constellation lines between the components: fine star dust drifting slowly along them */
+    float t = fract(aRand.z + uTime * 0.025 * uMotion);
+    vec3 p = mix(aComp.xyz, aCompDir.xyz, t) + (vec3(aRand.x, aRand.y, aRand.w) - 0.5) * 0.03;
+    al = 0.55 * smoothstep(0.0, 0.18, t) * smoothstep(1.0, 0.82, t);
     return p;
   }
-  vec3 formNet(out float sz, out float al, out float hot){
-    if (aNetA.w < 0.5) {
-      vec3 d = aNetB; d.xz = rot(uTime * 0.4 * uMotion) * d.xz;
-      bool hub = aNetC.w > 0.13;
-      sz = 1.1; al = 0.7 + 0.3 * aRand.y; hot = hub ? step(0.5, aRand.x) : 0.0;
-      return aNetA.xyz + d * aNetC.w;
-    }
-    float t = fract(aRand.z + uTime * aNetC.w * 1.6 * uMotion);
+  vec3 formNet(out float al){
+    if (aNetA.w < 0.5) { vec3 d = aNetB; d.xz = rot(uTime * 0.15 * uMotion) * d.xz; al = 1.0; return aNetA.xyz + d; }
+    float t = fract(aRand.z + uTime * aNetC.w * uMotion);
     vec3 a = aNetA.xyz, b = aNetB, m = aNetC.xyz;
-    vec3 p = mix(mix(a, m, t), mix(m, b, t), t);
-    p += (vec3(aRand.x, aRand.y, aRand.w) - 0.5) * 0.035;
-    bool packet = aRand.y > 0.972;
-    sz = packet ? 1.35 : 0.8; al = 0.35 + 0.45 * aRand.w; hot = packet ? 1.0 : 0.0;
+    vec3 p = mix(mix(a, m, t), mix(m, b, t), t) + (vec3(aRand.x, aRand.y, aRand.w) - 0.5) * 0.02;
+    al = 0.42 * smoothstep(0.0, 0.12, t) * smoothstep(1.0, 0.88, t);
     return p;
   }
-  vec3 formOne(out float sz, out float al, out float hot){
-    vec3 p = aOne;
-    p += noise3(p * 2.0, uTime * 0.6) * 0.012 * uMotion;
-    float band = mod(uTime * 0.55, 6.0) - 2.6;
-    float sweep = exp(-pow(p.y - band, 2.0) / 0.012) * uMotion;
-    bool edge = abs(abs(aOne.z) - ${(ONE_DEPTH / 2).toFixed(3)}) < 0.001 && aRand.w > 0.78;
-    sz = 0.9 + sweep * 0.7; al = (edge ? 0.95 : 0.45 + 0.4 * aRand.y); hot = clamp(sweep * 1.4, 0.0, 1.0);
+  vec3 formOne(out float al){
+    vec3 p = aOne + noise3(aOne * 2.0, uTime * 0.4) * 0.01 * uMotion;
+    bool edge = abs(abs(aOne.z) - ${(ONE_DEPTH / 2).toFixed(3)}) < 0.001;
+    al = edge ? 1.0 : 0.7;
     return p;
   }
-  vec3 formAt(float f, out float sz, out float al, out float hot){
-    if (f < 0.5) return formZero(sz, al, hot);
-    if (f < 1.5) return formComp(sz, al, hot);
-    if (f < 2.5) return formNet(sz, al, hot);
-    return formOne(sz, al, hot);
+  vec3 formAt(float f, out float al){
+    if (f < 0.5) return formZero(al);
+    if (f < 1.5) return formComp(al);
+    if (f < 2.5) return formNet(al);
+    return formOne(al);
   }
 
   void main(){
-    float sA, aA, hA, sB, aB, hB;
-    vec3 from = formAt(uSeg, sA, aA, hA);
-    vec3 to = formAt(uSeg + 1.0, sB, aB, hB);
+    float aA, aB;
+    vec3 from = formAt(uSeg, aA);
+    vec3 to = formAt(uSeg + 1.0, aB);
     float delay = uSeg < 0.5 ? aDelay.x : uSeg < 1.5 ? aDelay.y : aDelay.z;
     float span = 0.45;
     float k = clamp((uT - delay * (1.0 - span)) / span, 0.0, 1.0);
     float e = k < 0.5 ? 4.0 * k * k * k : 1.0 - pow(-2.0 * k + 2.0, 3.0) / 2.0;
     float lift = sin(PI * e);
     vec3 p = mix(from, to, e);
-    /* in flight: an arc out of the plane plus a turbulent drift, so the cloud flows rather than slides */
     vec3 sw = normalize(vec3(aRand.x - 0.5, aRand.y - 0.5, aRand.z * 0.8 + 0.2));
-    p += sw * distance(from, to) * 0.32 * lift;
-    p += noise3(p * 1.3, uTime * 0.9) * 0.22 * lift;
+    p += sw * distance(from, to) * 0.3 * lift;
+    p += noise3(p * 1.3, uTime * 0.7) * 0.2 * lift;
+
+    /* star classes: 3% bright stars with halo (a third with a cross flare), the rest faint points */
+    bool core = aZero.w > 0.5;
+    float bright = (aRand.w > 0.975 || core) ? 1.0 : 0.0;
+    float mag = pow(aRand.y, 3.0);
+    float twinkle = 0.72 + 0.28 * sin(uTime * (1.2 + aRand.x * 3.0) + aRand.z * 40.0) * uMotion;
 
     vec4 mv = modelViewMatrix * vec4(p, 1.0);
     gl_Position = projectionMatrix * mv;
-    float depth = clamp(1.0 + (mv.z + 8.0) * 0.16, 0.45, 1.25);
-    float sz = mix(sA, sB, e) * mix(1.0, 0.85, lift);
-    gl_PointSize = sz * uPx * (8.0 / -mv.z);
-    vAlpha = mix(aA, aB, e) * depth;
-    vHot = mix(hA, hB, e);
+    float depth = clamp(1.0 + (mv.z + 8.0) * 0.16, 0.45, 1.2);
+    float base = bright > 0.5 ? (core ? 6.0 + aRand.x * 4.0 : 8.0 + mag * 7.0) : 0.55 + mag * 0.75;
+    gl_PointSize = base * uPx * (8.0 / -mv.z);
+    vStar = bright;
+    vFlare = (bright > 0.5 && aRand.x > 0.55) ? 1.0 : 0.0;
+    vHot = core ? 1.0 : 0.0;
+    vAlpha = mix(aA, aB, e) * depth * (bright > 0.5 ? 1.0 : (0.3 + 0.55 * aRand.x) * twinkle);
   }`;
 
 const frag = /* glsl */ `
-  uniform vec3 uInk; uniform vec3 uAmber; varying float vAlpha; varying float vHot;
+  uniform vec3 uInk; uniform vec3 uAmber; varying float vAlpha; varying float vHot; varying float vStar; varying float vFlare;
   void main(){
-    float d = length(gl_PointCoord - 0.5);
-    float a = 1.0 - smoothstep(0.32, 0.5, d);
-    a *= mix(vAlpha, 1.0, vHot);
-    if (a < 0.01) discard;
+    vec2 q = gl_PointCoord - 0.5;
+    float d = length(q);
+    float a;
+    if (vStar < 0.5) {
+      a = 1.0 - smoothstep(0.3, 0.5, d);
+    } else {
+      float core = 1.0 - smoothstep(0.045, 0.075, d);
+      float halo = exp(-d * d / 0.022) * 0.2;
+      float flare = (exp(-abs(q.x) * 110.0) * exp(-abs(q.y) * 6.5) + exp(-abs(q.y) * 110.0) * exp(-abs(q.x) * 6.5)) * 0.75 * vFlare;
+      a = max(core, halo + flare) * (1.0 - smoothstep(0.42, 0.5, d));
+    }
+    a *= vAlpha;
+    if (a < 0.008) discard;
     gl_FragColor = vec4(mix(uInk, uAmber, vHot), a);
   }`;
 
@@ -384,7 +385,7 @@ export default function ZeroOneScene({ progress, reduced = false }: { mode?: Mod
   useEffect(() => {
     const el = host.current; if (!el) return;
     const small = window.matchMedia("(max-width: 767px), (pointer: coarse)").matches;
-    setCount(small ? 6500 : 11000);
+    setCount(small ? 5200 : 8500);
     const io = new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting), { rootMargin: "120px 0px" });
     io.observe(el);
     return () => io.disconnect();
