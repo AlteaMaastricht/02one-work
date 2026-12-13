@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 import type { CSSProperties } from "react";
-import { ArrowDown, ArrowUpRight, Github, Linkedin, Mail, Menu, X } from "lucide-react";
+import { ArrowDown, ArrowUpRight, Github, Linkedin, Menu, X } from "lucide-react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { SplitText } from "gsap/SplitText";
@@ -331,9 +331,7 @@ export default function SiteExperience() {
       <section id="contact" className="contact" data-theme="light">
         <div className="container contact-inner">
           <div className="contact-grid">
-            <span className="section-eyebrow contact-eyebrow" data-fade>06 / OPEN THE LOOP</span>
-            <h2 className="contact-title" data-split>Have a real problem<br />worth building <span className="nowrap">for<span className="accent">?</span></span></h2>
-            <p className="contact-copy">Interested in applied AI, agentic workflows and data-driven software that creates practical value. Let&apos;s make something useful.</p>
+            <h2 className="contact-title" data-split>Want to find a solution for business data-driven decisions or workflow automations?</h2>
             <div className="contact-links">
               <a className="is-primary" href="mailto:arthur.altea@gmail.com">Email <ArrowUpRight /></a>
               <a href="https://www.linkedin.com/in/arthur-maars/" target="_blank" rel="noopener noreferrer">LinkedIn <ArrowUpRight /></a>
@@ -341,7 +339,6 @@ export default function SiteExperience() {
               <a href="https://tenders.02one.work/" target="_blank" rel="noopener noreferrer">SuitBid <ArrowUpRight /></a>
             </div>
           </div>
-          <div className="contact-meta"><a href="mailto:arthur.altea@gmail.com"><Mail size={15} /> ARTHUR.ALTEA@GMAIL.COM</a><span>MAASTRICHT / NL</span></div>
         </div>
       </section>
     </main>
