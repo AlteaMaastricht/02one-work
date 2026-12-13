@@ -79,6 +79,7 @@ export default function SiteExperience() {
     }
 
     const splits: SplitText[] = [];
+    const replayCleanup: (() => void)[] = [];
     const ctx = gsap.context(() => {
       /* Header: compact background once scrolled, tucks away on scroll down, returns on scroll up. */
       ScrollTrigger.create({
@@ -188,7 +189,7 @@ export default function SiteExperience() {
 
       /* ---------- Project cards: the screen opens, then the diagram draws itself. ---------- */
       gsap.utils.toArray<HTMLElement>("[data-card]").forEach((card) => {
-        const tl = gsap.timeline({ scrollTrigger: { trigger: card, start: "top 84%", once: true } });
+        const tl = gsap.timeline({ paused: true });
         tl.fromTo(card.querySelector(".project-visual"), { clipPath: "inset(100% 0% 0% 0%)" }, { clipPath: "inset(0% 0% 0% 0%)", duration: 1.35, ease: "expo.inOut" })
           .from(card.querySelector(".art"), { scale: 1.22, duration: 1.8, ease: "expo.out" }, 0.25);
         const draws = card.querySelectorAll("[data-draw]");
@@ -198,6 +199,12 @@ export default function SiteExperience() {
         const grows = card.querySelectorAll("[data-grow]");
         if (grows.length) tl.from(grows, { scaleX: 0, transformOrigin: "0% 50%", duration: 1.2, ease: "expo.out" }, 0.9);
         tl.from(card.querySelectorAll(".project-info > *, .project-source"), { autoAlpha: 0, y: 14, duration: 0.9, stagger: 0.05, ease: "power3.out" }, 0.55);
+        /* Replays every time the card comes into view and whenever the pointer enters its image. */
+        ScrollTrigger.create({ trigger: card, start: "top 84%", onEnter: () => tl.restart(), onEnterBack: () => tl.restart() });
+        const link = card.querySelector<HTMLElement>(".project-main-link");
+        const replay = () => tl.restart();
+        link?.addEventListener("pointerenter", replay);
+        replayCleanup.push(() => link?.removeEventListener("pointerenter", replay));
       });
 
     }, node);
@@ -209,6 +216,7 @@ export default function SiteExperience() {
     return () => {
       window.removeEventListener("keydown", onKey);
       splits.forEach((s) => s.revert());
+      replayCleanup.forEach((f) => f());
       ctx.revert();
       if (tick) gsap.ticker.remove(tick);
       lenis?.destroy();
