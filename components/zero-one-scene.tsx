@@ -6,393 +6,380 @@ import { Canvas, useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 
 /* ------------------------------------------------------------------------------------------------
-   02/ONE — the principle, drawn as a particle sculpture in ink on paper.
-   One cloud of particles is sculpted, entirely on the GPU, into four forms:
-     01 ORIGIN       a "0" — a flowing torus around an amber point of intent
-     02 DECONSTRUCT  the torus breaks into turning components, linked by currents; noise drifts away
-     03 CONNECT      a layered network; data streams along curved edges, amber packets ride them
-     04 MAKE IT REAL a solid, extruded "1", with a light sweeping up through it
-   Each particle knows where it lives in every form; scroll decides which two forms it is between,
-   and every particle leaves on its own beat, so the sculpture unravels and re-forms like a flock.
+   02/ONE — the principle as a faceted mesh drawn on paper.
+   One set of 240 triangles is every form:
+     01 ZERO         a faceted ring shell, stippled facets, an amber core and orbiting amber dust
+     02 DECONSTRUCT  the shell breaks into tumbling shards and loose segments
+     03 CONNECT      the shards lock into a triangulated network with glowing amber nodes
+     04 ONE          they rebuild as a faceted "1", wrapped in amber ribbons
+   Every triangle travels on its own beat and tumbles in flight, so the transitions read as
+   one object coming apart and reassembling.
 ------------------------------------------------------------------------------------------------- */
 
 type V3 = [number, number, number];
+type Tri = [V3, V3, V3];
+const T = 240;
+const AMB = 1600;
+
 const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
 const smooth = (a: number, b: number, v: number) => { const t = clamp01((v - a) / (b - a)); return t * t * (3 - 2 * t); };
-
+const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 function prng(seed: number) {
   let a = seed;
   return () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 }
-const sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
-const len = (a: V3) => Math.hypot(a[0], a[1], a[2]);
+const hash = (x: number, y: number, z: number) => { const h = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return h - Math.floor(h); };
+const jitter = (p: V3, k: number): V3 => [p[0] + (hash(p[0], p[1], p[2]) - 0.5) * k, p[1] + (hash(p[1], p[2], p[0]) - 0.5) * k, p[2] + (hash(p[2], p[0], p[1]) - 0.5) * k];
+const key = (p: V3) => `${p[0].toFixed(3)},${p[1].toFixed(3)},${p[2].toFixed(3)}`;
+const centroid = (t: Tri): V3 => [(t[0][0] + t[1][0] + t[2][0]) / 3, (t[0][1] + t[1][1] + t[2][1]) / 3, (t[0][2] + t[1][2] + t[2][2]) / 3];
 
-/* ---------- form data ---------- */
+type Form = { tris: Tri[]; edge: number[]; face: number[]; dot: number[]; hot: number[] };
+const emptyForm = (): Form => ({ tris: [], edge: [], face: [], dot: [], hot: [] });
 
-/* 02 components: centre + radius. The small central one carries the amber point of intent on. */
-const COMPONENTS: [V3, number][] = [
-  [[-1.55, 1.05, 0.35], 0.58], [[1.35, 1.2, -0.45], 0.44], [[1.45, -1.05, 0.5], 0.66], [[-1.25, -1.15, -0.3], 0.4], [[0.02, 0.02, 0.15], 0.22],
-];
-const LINKS: [number, number][] = [[0, 4], [2, 4], [0, 3], [1, 2], [0, 1], [3, 4], [1, 4]];
+/* Show a dot only the first time a vertex appears, so shared corners are not drawn six times over. */
+function dedupeDots(f: Form, alpha: number, hot = 0) {
+  const seen = new Set<string>();
+  f.tris.forEach((t, i) => t.forEach((p, c) => {
+    const k = key(p), vis = f.edge[i * 3 + c] > 0 || f.edge[i * 3 + ((c + 2) % 3)] > 0;
+    f.dot[i * 3 + c] = vis && !seen.has(k) ? alpha : 0; f.hot[i * 3 + c] = hot;
+    if (vis) seen.add(k);
+  }));
+}
 
-/* 03 network: four layers of nodes in depth; each node feeds its two nearest in the next layer. */
-function buildNetwork() {
-  const rnd = prng(31);
-  const counts = [3, 5, 5, 3];
-  const nodes: { p: V3; r: number }[] = [];
-  const layers: number[][] = [];
-  counts.forEach((c, l) => {
-    const ids: number[] = [];
-    for (let j = 0; j < c; j++) {
-      const y = (j - (c - 1) / 2) * (c > 3 ? 0.68 : 0.95) + (rnd() - 0.5) * 0.3;
-      const z = (rnd() - 0.5) * 0.7;
-      ids.push(nodes.length);
-      nodes.push({ p: [-2.1 + l * 1.4 + (rnd() - 0.5) * 0.3, y, z], r: c === 3 ? 0.16 : 0.11 });
-    }
-    layers.push(ids);
+/* 01 — faceted ring: an elliptical torus, 20 × 6 quads, vertices nudged for a cut-stone look. */
+function buildZero(): Form {
+  const f = emptyForm(), U = 20, V = 6, a = 1.28, b = 1.86, r = 0.4;
+  const vert = (i: number, j: number): V3 => {
+    const u = (i / U) * Math.PI * 2, v = ((j + (i % 2) * 0.5) / V) * Math.PI * 2;
+    const cx = Math.cos(u) * a, cy = Math.sin(u) * b;
+    const nx = Math.cos(u) * b, ny = Math.sin(u) * a, nl = Math.hypot(nx, ny);
+    return jitter([cx + (nx / nl) * r * Math.cos(v), cy + (ny / nl) * r * Math.cos(v), r * Math.sin(v) * 0.9], 0.07);
+  };
+  for (let i = 0; i < U; i++) for (let j = 0; j < V; j++) {
+    const p00 = vert(i, j), p10 = vert((i + 1) % U, j), p11 = vert((i + 1) % U, (j + 1) % V), p01 = vert(i, (j + 1) % V);
+    f.tris.push([p00, p10, p11], [p00, p11, p01]);
+  }
+  f.tris.forEach(() => { f.edge.push(0.8, 0.8, 0.8); f.face.push(0.75); });
+  dedupeDots(f, 0.9);
+  return f;
+}
+
+/* 04 — the numeral as three subdivided prisms: stem, base and flag. */
+function prism(a0: V3[], a1: V3[], S: number, out: Tri[]) {
+  const ring = (k: number) => a0.map((p, e) => jitter([p[0] + (a1[e][0] - p[0]) * k / S, p[1] + (a1[e][1] - p[1]) * k / S, p[2] + (a1[e][2] - p[2]) * k / S], 0.09));
+  for (let k = 0; k < S; k++) {
+    const A = ring(k), B = ring(k + 1);
+    for (let e = 0; e < 4; e++) { const n = (e + 1) % 4; out.push([A[e], A[n], B[n]], [A[e], B[n], B[e]]); }
+  }
+  const s0 = ring(0), s1 = ring(S);
+  out.push([s0[0], s0[2], s0[1]], [s0[0], s0[3], s0[2]], [s1[0], s1[1], s1[2]], [s1[0], s1[2], s1[3]]);
+}
+function buildOne(): Form {
+  const f = emptyForm(), d = 0.3;
+  const q = (x0: number, y0: number, x1: number, y1: number): V3[] => [[x0, y0, -d], [x1, y1, -d], [x1, y1, d], [x0, y0, d]];
+  prism(q(-0.27, -1.56, 0.27, -1.56), q(-0.27, 1.96, 0.27, 1.96), 6, f.tris);
+  prism([[-0.88, -1.96, -d], [-0.88, -1.56, -d], [-0.88, -1.56, d], [-0.88, -1.96, d]], [[0.88, -1.96, -d], [0.88, -1.56, -d], [0.88, -1.56, d], [0.88, -1.96, d]], 3, f.tris);
+  prism([[-0.94, 0.84, -d], [-0.94, 1.3, -d], [-0.94, 1.3, d], [-0.94, 0.84, d]], [[-0.27, 1.38, -d], [-0.12, 1.96, -d], [-0.12, 1.96, d], [-0.27, 1.38, d]], 2, f.tris);
+  const real = f.tris.length;
+  while (f.tris.length < T) f.tris.push(f.tris[f.tris.length % real]);
+  f.tris.forEach((_, i) => { const v = i < real ? 0.8 : 0; f.edge.push(v, v, v); f.face.push(i < real ? 0.7 : 0); });
+  dedupeDots(f, 0.9);
+  return f;
+}
+
+/* 03 — a triangulated hexagonal network; spare triangles stack onto it unseen or float as shards. */
+function buildNet(): { form: Form; nodes: V3[] } {
+  const rnd = prng(88), f = emptyForm(), n = 3, s = 0.64;
+  const pos = (qq: number, rr: number): V3 => { const x = (qq + rr / 2) * s, y = rr * s * 0.866; return jitter([x, y, Math.sin(x * 1.4) * Math.cos(y * 1.1) * 0.35], 0.06); };
+  const inside = (qq: number, rr: number) => Math.abs(qq) <= n && Math.abs(rr) <= n && Math.abs(qq + rr) <= n;
+  const lattice: Tri[] = [], nodes: V3[] = [];
+  for (let qq = -n; qq <= n; qq++) for (let rr = -n; rr <= n; rr++) {
+    if (!inside(qq, rr)) continue;
+    nodes.push(pos(qq, rr));
+    if (inside(qq + 1, rr) && inside(qq, rr + 1)) lattice.push([pos(qq, rr), pos(qq + 1, rr), pos(qq, rr + 1)]);
+    if (inside(qq + 1, rr) && inside(qq + 1, rr + 1) && inside(qq, rr + 1)) lattice.push([pos(qq + 1, rr), pos(qq + 1, rr + 1), pos(qq, rr + 1)]);
+  }
+  const FLOAT = 14;
+  for (let i = 0; i < T; i++) {
+    if (i < lattice.length) { f.tris.push(lattice[i]); f.edge.push(0.72, 0.72, 0.72); f.face.push(0); }
+    else if (i < lattice.length + FLOAT) {
+      const ang = rnd() * Math.PI * 2, rad = 2.25 + rnd() * 0.5, c: V3 = [Math.cos(ang) * rad * 1.05, Math.sin(ang) * rad * 0.82, (rnd() - 0.5) * 0.8];
+      const sz = 0.13 + rnd() * 0.1, rot = rnd() * Math.PI * 2;
+      const t: Tri = [0, 1, 2].map((k) => { const a = rot + (k * Math.PI * 2) / 3; return [c[0] + Math.cos(a) * sz, c[1] + Math.sin(a) * sz * 1.3, c[2]] as V3; }) as Tri;
+      f.tris.push(t); f.edge.push(0.7, 0.7, 0.7); f.face.push(0.55);
+    } else { f.tris.push(lattice[i % lattice.length]); f.edge.push(0, 0, 0); f.face.push(0); }
+  }
+  dedupeDots(f, 0.85, 1);
+  for (let i = lattice.length; i < lattice.length + FLOAT; i++) for (let c = 0; c < 3; c++) { f.dot[i * 3 + c] = 0; f.hot[i * 3 + c] = 0; }
+  return { form: f, nodes };
+}
+
+/* 02 — every facet of the ring flies outward and turns; some keep their face, some only one edge. */
+function buildShards(zero: Form): Form {
+  const rnd = prng(5), f = emptyForm();
+  zero.tris.forEach((t) => {
+    const c = centroid(t), push = 1.12 + rnd() * 0.55;
+    const nc: V3 = [c[0] * push + (rnd() - 0.5) * 0.7, c[1] * push * 0.92 + (rnd() - 0.5) * 0.7, (rnd() - 0.5) * 1.8];
+    const ax = new THREE.Vector3(rnd() - 0.5, rnd() - 0.5, rnd() - 0.5).normalize(), q = new THREE.Quaternion().setFromAxisAngle(ax, rnd() * Math.PI * 2);
+    const sc = 0.9 + rnd() * 0.6;
+    f.tris.push(t.map((p) => { const v = new THREE.Vector3(p[0] - c[0], p[1] - c[1], p[2] - c[2]).multiplyScalar(sc).applyQuaternion(q); return [nc[0] + v.x, nc[1] + v.y, nc[2] + v.z] as V3; }) as Tri);
+    const kind = rnd();
+    if (kind < 0.32) { f.edge.push(0.85, 0.85, 0.85); f.face.push(0.75); f.dot.push(0, 0, 0); }
+    else if (kind < 0.58) { f.edge.push(0.9, 0, 0); f.face.push(0); f.dot.push(0.9, 0.9, 0); }
+    else { f.edge.push(0, 0, 0); f.face.push(0); f.dot.push(0, 0, 0); }
+    f.hot.push(0, 0, 0);
   });
-  const edges: [number, number][] = [];
-  for (let l = 0; l < layers.length - 1; l++) {
-    for (const a of layers[l]) {
-      const near = [...layers[l + 1]].sort((p, q) => len(sub(nodes[p].p, nodes[a].p)) - len(sub(nodes[q].p, nodes[a].p)));
-      edges.push([a, near[0]], [a, near[1]]);
-      if (layers[l].length < layers[l + 1].length) edges.push([a, near[2]]);
-    }
-  }
-  return { nodes, edges, hub: layers[1][2] };
-}
-const NET = buildNetwork();
-
-/* 04 the numeral: a geometric "1" with flag and base, extruded. */
-const ONE_POLY: [number, number][] = [
-  [-0.86, -1.95], [0.86, -1.95], [0.86, -1.56], [0.25, -1.56], [0.25, 1.95], [-0.1, 1.95],
-  [-0.92, 1.28], [-0.92, 0.84], [-0.25, 1.36], [-0.25, -1.56], [-0.86, -1.56],
-];
-const ONE_DEPTH = 0.56;
-function inPoly(x: number, y: number) {
-  let inside = false;
-  for (let i = 0, j = ONE_POLY.length - 1; i < ONE_POLY.length; j = i++) {
-    const [xi, yi] = ONE_POLY[i], [xj, yj] = ONE_POLY[j];
-    if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
-  }
-  return inside;
-}
-const PERIM = ONE_POLY.map((p, i) => { const q = ONE_POLY[(i + 1) % ONE_POLY.length]; return Math.hypot(q[0] - p[0], q[1] - p[1]); });
-const PERIM_TOTAL = PERIM.reduce((a, b) => a + b, 0);
-function onPerimeter(u: number): [number, number] {
-  let d = u * PERIM_TOTAL;
-  for (let i = 0; i < ONE_POLY.length; i++) {
-    if (d <= PERIM[i] || i === ONE_POLY.length - 1) {
-      const t = PERIM[i] ? Math.min(1, d / PERIM[i]) : 0, p = ONE_POLY[i], q = ONE_POLY[(i + 1) % ONE_POLY.length];
-      return [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
-    }
-    d -= PERIM[i];
-  }
-  return ONE_POLY[0];
+  return f;
 }
 
-/* Approximate extents (width, height) of each form, used to fit it into the canvas. */
-const EXTENTS: [number, number][] = [[3.5, 4.7], [5.4, 4.7], [5.0, 4.0], [2.5, 4.4]];
-
-function buildParticles(count: number) {
+function buildField() {
   const rnd = prng(2026);
-  const aRand = new Float32Array(count * 4);
-  const aZero = new Float32Array(count * 4);   // u, v, tube radius, kind (0 torus, 1 core)
-  const aComp = new Float32Array(count * 4);   // centre.xyz, radius
-  const aCompDir = new Float32Array(count * 4); // dir.xyz (or link target), kind (0 shell, 1 noise, 2 link)
-  const aNetA = new Float32Array(count * 4);   // A.xyz, kind (0 node shell, 1 edge)
-  const aNetB = new Float32Array(count * 3);   // B.xyz (or shell dir)
-  const aNetC = new Float32Array(count * 4);   // control.xyz, node radius / speed
-  const aOne = new Float32Array(count * 3);
-  const aDelay = new Float32Array(count * 3);
-  const position = new Float32Array(count * 3);
+  const zero = buildZero(), shards = buildShards(zero), { form: net, nodes } = buildNet(), one = buildOne();
+  const forms = [zero, shards, net, one];
+  const toArr = (fn: (f: Form) => number[]) => forms.map((f) => Float32Array.from(fn(f)));
+  const pos = forms.map((f) => { const a = new Float32Array(T * 9); f.tris.forEach((t, i) => t.forEach((p, c) => a.set(p, i * 9 + c * 3))); return a; });
+  /* when each triangle leaves: ring order, then left to right, then top down into the numeral */
+  const delays = [0, 1, 2].map((k) => {
+    const next = forms[k + 1], vals = next.tris.map((t) => { const c = centroid(t); return k === 0 ? Math.atan2(c[1], c[0]) : k === 1 ? c[0] : -c[1]; });
+    const lo = Math.min(...vals), hi = Math.max(...vals);
+    return Float32Array.from(vals.map((v) => 0.7 * (v - lo) / (hi - lo || 1) + 0.3 * rnd()));
+  });
+  const swirl = Array.from({ length: T }, () => new THREE.Vector3(rnd() - 0.5, rnd() - 0.5, rnd() * 0.8 + 0.2).normalize());
+  const axis = Array.from({ length: T }, () => new THREE.Vector3(rnd() - 0.5, rnd() - 0.5, rnd() - 0.5).normalize());
 
-  const gauss = () => Math.sqrt(-2 * Math.log(1 - rnd())) * Math.cos(2 * Math.PI * rnd());
-  const gauss3 = (k: number): V3 => [gauss() * k, gauss() * k, gauss() * k];
-  const sphereDir = (): V3 => { const z = rnd() * 2 - 1, th = rnd() * Math.PI * 2, r = Math.sqrt(1 - z * z); return [Math.cos(th) * r, Math.sin(th) * r, z]; };
-  const compWeights = COMPONENTS.map(([, r], i) => (i === 4 ? 0 : r * r));
-  const compTotal = compWeights.reduce((a, b) => a + b, 0);
-  const pickComp = () => { let x = rnd() * compTotal; for (let i = 0; i < compWeights.length; i++) { x -= compWeights[i]; if (x <= 0) return i; } return 0; };
-  const edgeLen = NET.edges.map(([a, b]) => len(sub(NET.nodes[a].p, NET.nodes[b].p)));
-  const edgeTotal = edgeLen.reduce((a, b) => a + b, 0);
-  const pickEdge = () => { let x = rnd() * edgeTotal; for (let i = 0; i < edgeLen.length; i++) { x -= edgeLen[i]; if (x <= 0) return i; } return 0; };
+  /* amber dust: per particle, a ribbon index, phase and a little scatter */
+  const amb = Array.from({ length: AMB }, () => ({ k: Math.floor(rnd() * 3), u: rnd(), a: rnd(), b: rnd(), c: rnd(), node: Math.floor(rnd() * nodes.length), d: rnd() }));
+  return { pos, edge: toArr((f) => f.edge), face: toArr((f) => f.face), dot: toArr((f) => f.dot), hot: toArr((f) => f.hot), delays, swirl, axis, amb, nodes };
+}
+const FIELD = buildField();
+const EXTENTS: [number, number][] = [[4.4, 4.7], [5.2, 5.2], [4.9, 4.4], [2.9, 4.9]];
 
-  const targetX: number[][] = [[], [], []];
-  for (let i = 0; i < count; i++) {
-    const r4 = [rnd(), rnd(), rnd(), rnd()];
-    aRand.set(r4, i * 4);
-
-    /* 01 — torus "0" with an amber core */
-    const core = r4[0] < 0.0045;
-    const u = rnd() * Math.PI * 2, v = rnd() * Math.PI * 2;
-    const tube = core ? Math.pow(rnd(), 0.8) * 0.17 : 0.36 * Math.pow(rnd(), 2.0) * (rnd() < 0.5 ? -1 : 1) + (rnd() - 0.5) * 0.04;
-    aZero.set([u, v, tube, core ? 1 : 0], i * 4);
-
-    /* 02 — components */
-    const roll = r4[1];
-    if (core) {
-      const [c, r] = COMPONENTS[4];
-      aComp.set([...c, 1], i * 4); aCompDir.set([...gauss3(r * 0.4), 0], i * 4);
-    } else if (roll < 0.24) {
-      const d = sphereDir(), r = 2.2 + rnd() * 1.4;
-      aComp.set([0, 0, 0, r], i * 4); aCompDir.set([d[0] * 1.15, d[1] * 0.8, d[2] * 0.9, 1], i * 4);
-    } else if (roll < 0.36) {
-      const [a, b] = LINKS[Math.floor(rnd() * LINKS.length)];
-      aComp.set([...COMPONENTS[a][0], 0], i * 4); aCompDir.set([...COMPONENTS[b][0], 2], i * 4);
-    } else {
-      const k = pickComp();
-      aComp.set([...COMPONENTS[k][0], 1], i * 4); aCompDir.set([...gauss3(COMPONENTS[k][1] * 0.42), 0], i * 4);
-    }
-
-    /* 03 — network */
-    if (core || r4[2] < 0.32) {
-      const n = core ? NET.nodes[NET.hub] : NET.nodes[Math.floor(rnd() * NET.nodes.length)];
-      aNetA.set([...n.p, 0], i * 4); aNetB.set(gauss3(n.r * (core ? 0.5 : 0.8)), i * 3); aNetC.set([0, 0, 0, n.r], i * 4);
-    } else {
-      const [a, b] = NET.edges[pickEdge()], A = NET.nodes[a].p, B = NET.nodes[b].p;
-      const m: V3 = [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2 + (B[1] - A[1]) * 0.08, (A[2] + B[2]) / 2 + 0.16];
-      aNetA.set([...A, 1], i * 4); aNetB.set(B, i * 3); aNetC.set([...m, 0.05 + rnd() * 0.05], i * 4);
-    }
-
-    /* 04 — the numeral: faces, walls, and extra weight on the silhouette edges */
-    const s = r4[3];
-    let o: V3;
-    if (s < 0.42) {
-      let x = 0, y = 0;
-      do { x = -0.92 + rnd() * 1.78; y = -1.95 + rnd() * 3.9; } while (!inPoly(x, y));
-      o = [x, y, (rnd() < 0.5 ? -1 : 1) * ONE_DEPTH / 2];
-    } else if (s < 0.78) {
-      const [x, y] = onPerimeter(rnd());
-      o = [x, y, (rnd() - 0.5) * ONE_DEPTH];
-    } else {
-      const [x, y] = onPerimeter(rnd());
-      o = [x, y, (rnd() < 0.5 ? -1 : 1) * ONE_DEPTH / 2];
-    }
-    aOne.set(o, i * 3);
-
-    /* Where each particle arrives in the next form decides when it leaves: forms build up as a sweep. */
-    const torusX = Math.cos(u) * 1.3;
-    const compX = aCompDir[i * 4 + 3] === 1 ? aCompDir[i * 4] * aComp[i * 4 + 3] : aComp[i * 4];
-    targetX[0].push(compX - torusX * 0.2);
-    targetX[1].push(aNetA[i * 4 + 3] === 0 ? aNetA[i * 4] : aNetA[i * 4] + 0.7);
-    targetX[2].push(-o[1]);
-    position.set([0, 0, 0], i * 3);
+/* Amber dust per form. Returns alpha and size. */
+function amberAt(f: number, p: (typeof FIELD.amb)[number], time: number, out: V3): [number, number] {
+  const g = (x: number) => (x - 0.5) * 2;
+  if (f === 0) {
+    if (p.d < 0.38) { const r = Math.pow(p.a, 1.6) * 0.42, th = p.b * Math.PI * 2, ph = Math.acos(g(p.c)); out[0] = Math.sin(ph) * Math.cos(th) * r; out[1] = Math.sin(ph) * Math.sin(th) * r; out[2] = Math.cos(ph) * r * 0.6; return [0.6, 1.25]; }
+    const u = p.u * Math.PI * 2 + time * (0.18 + p.k * 0.05), tilt = -0.42 + p.k * 0.16, rx = 2.05 + p.k * 0.15, ry = 0.55 + p.k * 0.12;
+    const x = Math.cos(u) * rx + g(p.a) * 0.08, y = Math.sin(u) * ry + g(p.b) * 0.06;
+    out[0] = x * Math.cos(tilt) - y * Math.sin(tilt); out[1] = x * Math.sin(tilt) + y * Math.cos(tilt); out[2] = Math.sin(u) * 0.9 + g(p.c) * 0.08;
+    return [0.45 + 0.45 * Math.max(0, Math.sin(u)), 0.95];
   }
-  for (let t = 0; t < 3; t++) {
-    const xs = targetX[t], lo = Math.min(...xs), hi = Math.max(...xs);
-    for (let i = 0; i < count; i++) aDelay[i * 3 + t] = 0.7 * ((xs[i] - lo) / (hi - lo || 1)) + 0.3 * aRand[i * 4 + 2];
+  if (f === 1) {
+    const th = p.u * Math.PI * 2 + time * 0.05, r = 1.2 + p.a * 1.5;
+    out[0] = Math.cos(th) * r * 1.05; out[1] = Math.sin(th) * r * 0.95; out[2] = g(p.c) * 1.2;
+    return [p.d < 0.12 ? 0.8 : 0, p.d < 0.04 ? 1.6 : 0.9];
   }
-
-  const g = new THREE.BufferGeometry();
-  g.setAttribute("position", new THREE.BufferAttribute(position, 3));
-  g.setAttribute("aRand", new THREE.BufferAttribute(aRand, 4));
-  g.setAttribute("aZero", new THREE.BufferAttribute(aZero, 4));
-  g.setAttribute("aComp", new THREE.BufferAttribute(aComp, 4));
-  g.setAttribute("aCompDir", new THREE.BufferAttribute(aCompDir, 4));
-  g.setAttribute("aNetA", new THREE.BufferAttribute(aNetA, 4));
-  g.setAttribute("aNetB", new THREE.BufferAttribute(aNetB, 3));
-  g.setAttribute("aNetC", new THREE.BufferAttribute(aNetC, 4));
-  g.setAttribute("aOne", new THREE.BufferAttribute(aOne, 3));
-  g.setAttribute("aDelay", new THREE.BufferAttribute(aDelay, 3));
-  return g;
+  if (f === 2) {
+    if (p.d < 0.6) { const n = FIELD.nodes[p.node], r = Math.pow(p.a, 2) * 0.13, th = p.b * Math.PI * 2; out[0] = n[0] + Math.cos(th) * r; out[1] = n[1] + Math.sin(th) * r; out[2] = n[2] + g(p.c) * 0.05; return [0.32, 0.8]; }
+    const y = g(p.u) * 2.0, ph = y * 1.6 + time * 0.9 + p.k * 2.1;
+    out[0] = 1.15 + Math.sin(ph) * 0.45 + g(p.a) * 0.06; out[1] = y; out[2] = Math.cos(ph) * 0.5;
+    return [0.45, 0.8];
+  }
+  const y = g(p.u) * 2.25, ph = y * 1.9 - time * 0.8 + p.k * 2.09;
+  out[0] = Math.sin(ph) * (0.62 + p.k * 0.08) + g(p.a) * 0.05; out[1] = y; out[2] = Math.cos(ph) * 0.55 + g(p.b) * 0.05;
+  return [0.5 + 0.4 * Math.max(0, Math.cos(ph)), 1.0];
 }
 
-/* ---------- shaders ---------- */
-
-const vert = /* glsl */ `
-  attribute vec4 aRand; attribute vec4 aZero; attribute vec4 aComp; attribute vec4 aCompDir;
-  attribute vec4 aNetA; attribute vec3 aNetB; attribute vec4 aNetC; attribute vec3 aOne; attribute vec3 aDelay;
-  uniform float uTime; uniform float uSeg; uniform float uT; uniform float uPx; uniform float uMotion;
-  varying float vAlpha; varying float vHot; varying float vStar; varying float vFlare;
-
-  const float PI = 3.14159265;
-  mat2 rot(float a){ float c = cos(a), s = sin(a); return mat2(c, -s, s, c); }
-  vec3 noise3(vec3 p, float t){
-    return vec3(sin(p.y * 1.7 + t + aRand.x * 6.28), sin(p.z * 1.9 + t * 1.13 + aRand.y * 6.28), sin(p.x * 1.5 + t * 0.87 + aRand.z * 6.28));
-  }
-  /* Every form is a patch of night sky: mostly faint stars, a few bright ones. al is a density weight. */
-  vec3 formZero(out float al){
-    float u = aZero.x + uTime * (0.05 + aRand.w * 0.03) * uMotion;
-    if (aZero.w > 0.5) {
-      vec3 d = vec3(cos(aZero.y) * sin(u), sin(aZero.y) * sin(u), cos(u));
-      al = 1.0; return d * aZero.z;
-    }
-    float r = aZero.z * cos(aZero.y);
-    al = 1.0 - 0.6 * smoothstep(0.08, 0.36, abs(aZero.z));
-    return vec3(cos(u) * (1.3 + r), sin(u) * (1.88 + r), aZero.z * sin(aZero.y) * 0.9);
-  }
-  vec3 formComp(out float al){
-    float kind = aCompDir.w;
-    if (kind < 0.5) {
-      vec3 d = aCompDir.xyz;
-      float spin = uTime * 0.12 * uMotion * (aComp.y > 0.0 ? 1.0 : -1.0);
-      d.xz = rot(spin) * d.xz;
-      al = 1.0; return aComp.xyz + d;
-    }
-    if (kind < 1.5) {
-      vec3 p = aCompDir.xyz * aComp.w;
-      p += noise3(p, uTime * 0.2) * 0.14 * uMotion;
-      al = 0.4; return p;
-    }
-    /* constellation lines between the components: fine star dust drifting slowly along them */
-    float t = fract(aRand.z + uTime * 0.025 * uMotion);
-    vec3 p = mix(aComp.xyz, aCompDir.xyz, t) + (vec3(aRand.x, aRand.y, aRand.w) - 0.5) * 0.03;
-    al = 0.55 * smoothstep(0.0, 0.18, t) * smoothstep(1.0, 0.82, t);
-    return p;
-  }
-  vec3 formNet(out float al){
-    if (aNetA.w < 0.5) { vec3 d = aNetB; d.xz = rot(uTime * 0.15 * uMotion) * d.xz; al = 1.0; return aNetA.xyz + d; }
-    float t = fract(aRand.z + uTime * aNetC.w * uMotion);
-    vec3 a = aNetA.xyz, b = aNetB, m = aNetC.xyz;
-    vec3 p = mix(mix(a, m, t), mix(m, b, t), t) + (vec3(aRand.x, aRand.y, aRand.w) - 0.5) * 0.02;
-    al = 0.42 * smoothstep(0.0, 0.12, t) * smoothstep(1.0, 0.88, t);
-    return p;
-  }
-  vec3 formOne(out float al){
-    vec3 p = aOne + noise3(aOne * 2.0, uTime * 0.4) * 0.01 * uMotion;
-    bool edge = abs(abs(aOne.z) - ${(ONE_DEPTH / 2).toFixed(3)}) < 0.001;
-    al = edge ? 1.0 : 0.7;
-    return p;
-  }
-  vec3 formAt(float f, out float al){
-    if (f < 0.5) return formZero(al);
-    if (f < 1.5) return formComp(al);
-    if (f < 2.5) return formNet(al);
-    return formOne(al);
-  }
-
+/* ---------------------------------- shaders ---------------------------------- */
+const pointVert = /* glsl */ `
+  attribute float aSize; attribute float aAlpha; attribute float aHot;
+  uniform float uScale; varying float vAlpha; varying float vHot;
   void main(){
-    float aA, aB;
-    vec3 from = formAt(uSeg, aA);
-    vec3 to = formAt(uSeg + 1.0, aB);
-    float delay = uSeg < 0.5 ? aDelay.x : uSeg < 1.5 ? aDelay.y : aDelay.z;
-    float span = 0.45;
-    float k = clamp((uT - delay * (1.0 - span)) / span, 0.0, 1.0);
-    float e = k < 0.5 ? 4.0 * k * k * k : 1.0 - pow(-2.0 * k + 2.0, 3.0) / 2.0;
-    float lift = sin(PI * e);
-    vec3 p = mix(from, to, e);
-    vec3 sw = normalize(vec3(aRand.x - 0.5, aRand.y - 0.5, aRand.z * 0.8 + 0.2));
-    p += sw * distance(from, to) * 0.3 * lift;
-    p += noise3(p * 1.3, uTime * 0.7) * 0.2 * lift;
-
-    /* star classes: 3% bright stars with halo (a third with a cross flare), the rest faint points */
-    bool core = aZero.w > 0.5;
-    float bright = (aRand.w > 0.975 || core) ? 1.0 : 0.0;
-    float mag = pow(aRand.y, 3.0);
-    float twinkle = 0.72 + 0.28 * sin(uTime * (1.2 + aRand.x * 3.0) + aRand.z * 40.0) * uMotion;
-
-    vec4 mv = modelViewMatrix * vec4(p, 1.0);
+    vec4 mv = modelViewMatrix * vec4(position, 1.0);
     gl_Position = projectionMatrix * mv;
-    float depth = clamp(1.0 + (mv.z + 8.0) * 0.16, 0.45, 1.2);
-    float base = bright > 0.5 ? (core ? 6.0 + aRand.x * 4.0 : 8.0 + mag * 7.0) : 0.55 + mag * 0.75;
-    gl_PointSize = base * uPx * (8.0 / -mv.z);
-    vStar = bright;
-    vFlare = (bright > 0.5 && aRand.x > 0.55) ? 1.0 : 0.0;
-    vHot = core ? 1.0 : 0.0;
-    vAlpha = mix(aA, aB, e) * depth * (bright > 0.5 ? 1.0 : (0.3 + 0.55 * aRand.x) * twinkle);
+    gl_PointSize = aSize * uScale * (8.0 / -mv.z) * (1.0 + aHot * 10.0);
+    vAlpha = aAlpha; vHot = aHot;
   }`;
-
-const frag = /* glsl */ `
-  uniform vec3 uInk; uniform vec3 uAmber; varying float vAlpha; varying float vHot; varying float vStar; varying float vFlare;
+const dotFrag = /* glsl */ `
+  uniform vec3 uColor; uniform vec3 uHot; varying float vAlpha; varying float vHot;
   void main(){
-    vec2 q = gl_PointCoord - 0.5;
-    float d = length(q);
-    float a;
-    if (vStar < 0.5) {
-      a = 1.0 - smoothstep(0.3, 0.5, d);
-    } else {
-      float core = 1.0 - smoothstep(0.045, 0.075, d);
-      float halo = exp(-d * d / 0.022) * 0.2;
-      float flare = (exp(-abs(q.x) * 110.0) * exp(-abs(q.y) * 6.5) + exp(-abs(q.y) * 110.0) * exp(-abs(q.x) * 6.5)) * 0.75 * vFlare;
-      a = max(core, halo + flare) * (1.0 - smoothstep(0.42, 0.5, d));
-    }
-    a *= vAlpha;
-    if (a < 0.008) discard;
-    gl_FragColor = vec4(mix(uInk, uAmber, vHot), a);
+    float d = length(gl_PointCoord - 0.5);
+    float core = 1.0 - smoothstep(mix(0.42, 0.05, vHot), mix(0.5, 0.068, vHot), d);
+    float ring = vHot * (1.0 - smoothstep(0.0, 0.012, abs(d - 0.12))) * 0.5;
+    float glow = vHot * (exp(-d * d / 0.008) * 0.6 + exp(-d * d / 0.05) * 0.2);
+    float a = max(core, max(ring, glow)) * vAlpha;
+    if (a < 0.01) discard;
+    gl_FragColor = vec4(mix(uColor, uHot, vHot), a);
   }`;
+const softFrag = /* glsl */ `
+  uniform vec3 uColor; varying float vAlpha; varying float vHot;
+  void main(){
+    float d = length(gl_PointCoord - 0.5);
+    float a = (1.0 - smoothstep(0.15, 0.5, d)) * vAlpha;
+    if (a < 0.01) discard;
+    gl_FragColor = vec4(uColor, a);
+  }`;
+const lineVert = /* glsl */ `
+  attribute float aAlpha; varying float vAlpha;
+  void main(){ vAlpha = aAlpha; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
+const lineFrag = /* glsl */ `
+  uniform vec3 uColor; varying float vAlpha;
+  void main(){ if (vAlpha < 0.01) discard; gl_FragColor = vec4(uColor, vAlpha); }`;
 
 /* Shader materials write their colour straight to the screen, so keep these in sRGB. */
 const INK = new THREE.Color("#1a1713").convertLinearToSRGB();
-const AMBER = new THREE.Color("#e8930c").convertLinearToSRGB();
+const AMBER = new THREE.Color("#ef8a1c").convertLinearToSRGB();
 
-/* Window-level pointer so the sculpture reacts even though the canvas never receives events. */
+function geo(count: number, attrs: [string, number][]) {
+  const g = new THREE.BufferGeometry();
+  attrs.forEach(([n, s]) => g.setAttribute(n, new THREE.BufferAttribute(new Float32Array(count * s), s)));
+  return g;
+}
+const mat = (vertexShader: string, fragmentShader: string, color: THREE.Color) => new THREE.ShaderMaterial({
+  vertexShader, fragmentShader, transparent: true, depthWrite: false,
+  uniforms: { uScale: { value: 3 }, uColor: { value: color.clone() }, uHot: { value: AMBER.clone() } },
+});
+
 const pointer = { x: 0, y: 0 };
 if (typeof window !== "undefined") {
   window.addEventListener("pointermove", (e) => { pointer.x = (e.clientX / window.innerWidth) * 2 - 1; pointer.y = -((e.clientY / window.innerHeight) * 2 - 1); }, { passive: true });
 }
 
 type Mode = "hero" | "story";
-type FieldProps = { progress?: MutableRefObject<number>; reduced: boolean; count: number };
 
-function Sculpture({ progress, reduced, count }: FieldProps) {
+function Sculpture({ progress, reduced, stipple }: { progress?: MutableRefObject<number>; reduced: boolean; stipple: number }) {
   const group = useRef<THREE.Group>(null);
   const res = useMemo(() => {
-    const geometry = buildParticles(count);
-    const material = new THREE.ShaderMaterial({
-      vertexShader: vert, fragmentShader: frag, transparent: true, depthWrite: false, blending: THREE.NormalBlending,
-      uniforms: {
-        uTime: { value: 0 }, uSeg: { value: 0 }, uT: { value: 0 }, uPx: { value: 3 }, uMotion: { value: reduced ? 0 : 1 },
-        uInk: { value: INK.clone() }, uAmber: { value: AMBER.clone() },
-      },
-    });
-    return { geometry, material };
-  }, [count, reduced]);
-  useEffect(() => () => { res.geometry.dispose(); res.material.dispose(); }, [res]);
+    const rnd = prng(41);
+    const bary = new Float32Array(T * stipple * 3), shade = new Float32Array(T * stipple);
+    for (let i = 0; i < T * stipple; i++) {
+      let a = rnd(), b = rnd(); if (a + b > 1) { a = 1 - a; b = 1 - b; }
+      bary.set([1 - a - b, a, b], i * 3); shade[i] = 0.35 + 0.65 * rnd();
+    }
+    return {
+      lines: geo(T * 6, [["position", 3], ["aAlpha", 1]]),
+      dots: geo(T * 3, [["position", 3], ["aSize", 1], ["aAlpha", 1], ["aHot", 1]]),
+      stip: geo(T * stipple, [["position", 3], ["aSize", 1], ["aAlpha", 1], ["aHot", 1]]),
+      amber: geo(AMB, [["position", 3], ["aSize", 1], ["aAlpha", 1], ["aHot", 1]]),
+      lineMat: mat(lineVert, lineFrag, INK), dotMat: mat(pointVert, dotFrag, INK), stipMat: mat(pointVert, softFrag, INK), ambMat: mat(pointVert, softFrag, AMBER),
+      bary, shade,
+    };
+  }, [stipple]);
+  useEffect(() => () => { Object.values(res).forEach((r) => (r as { dispose?: () => void }).dispose?.()); }, [res]);
 
-  const sim = useRef({ scale: 1, rotY: 0, rotX: 0, p: 0 });
+  const sim = useRef({ p: 0, scale: 1, rotY: 0, rotX: 0, cur: new Float32Array(T * 9), init: false });
+  const tmp = useMemo(() => ({ c: new THREE.Vector3(), v: new THREE.Vector3(), q: new THREE.Quaternion(), a: [0, 0, 0] as V3, b: [0, 0, 0] as V3, n: new THREE.Vector3(), e1: new THREE.Vector3(), e2: new THREE.Vector3(), view: new THREE.Vector3(), qi: new THREE.Quaternion() }), []);
 
   useFrame((state, rawDt) => {
-    const s = sim.current;
-    const dt = Math.min(rawDt, 1 / 24);
-    const time = reduced ? 0 : state.clock.elapsedTime;
+    const s = sim.current, dt = Math.min(rawDt, 1 / 24), time = reduced ? 0 : state.clock.elapsedTime;
     const target = clamp01(progress?.current ?? 0);
-    s.p = reduced ? target : THREE.MathUtils.damp(s.p, target, 7, dt);
-    const segF = s.p * 3;
-    const seg = Math.min(2, Math.floor(segF));
-    const local = segF - seg;
+    s.p = reduced || !s.init ? target : THREE.MathUtils.damp(s.p, target, 7, dt);
+    const segF = s.p * 3, seg = Math.min(2, Math.floor(segF)), local = segF - seg;
     const t = reduced ? (local < 0.5 ? 0 : 1) : smooth(0.12, 0.88, local);
+    const F = FIELD, A = F.pos[seg], B = F.pos[seg + 1], delay = F.delays[seg], span = 0.5;
+    const breathe = reduced ? 0 : 1;
 
-    const u = res.material.uniforms;
-    u.uTime.value = time; u.uSeg.value = seg; u.uT.value = t;
+    const lp = res.lines.getAttribute("position").array as Float32Array, la = res.lines.getAttribute("aAlpha").array as Float32Array;
+    const dp = res.dots.getAttribute("position").array as Float32Array, ds = res.dots.getAttribute("aSize").array as Float32Array, da = res.dots.getAttribute("aAlpha").array as Float32Array, dh = res.dots.getAttribute("aHot").array as Float32Array;
+    const sp = res.stip.getAttribute("position").array as Float32Array, ss = res.stip.getAttribute("aSize").array as Float32Array, sa = res.stip.getAttribute("aAlpha").array as Float32Array;
+    const K = stipple, L = new THREE.Vector3(-0.45, 0.6, 0.66).normalize();
+    const view = tmp.view.set(0, 0, 1);
+    if (group.current) view.applyQuaternion(tmp.qi.copy(group.current.quaternion).invert());
 
-    const w = [0, 0, 0, 0]; w[seg] = 1 - t; w[seg + 1] = t;
+    for (let i = 0; i < T; i++) {
+      const e = reduced ? t : easeInOut(clamp01((t - delay[i] * (1 - span)) / span));
+      const lift = Math.sin(Math.PI * e);
+      /* centroids, travelling on an arc */
+      const ca = tmp.a, cb = tmp.b;
+      for (let k = 0; k < 3; k++) { ca[k] = (A[i * 9 + k] + A[i * 9 + 3 + k] + A[i * 9 + 6 + k]) / 3; cb[k] = (B[i * 9 + k] + B[i * 9 + 3 + k] + B[i * 9 + 6 + k]) / 3; }
+      const dist = Math.hypot(cb[0] - ca[0], cb[1] - ca[1], cb[2] - ca[2]);
+      const w = F.swirl[i];
+      tmp.c.set(ca[0] + (cb[0] - ca[0]) * e + w.x * dist * 0.35 * lift, ca[1] + (cb[1] - ca[1]) * e + w.y * dist * 0.35 * lift, ca[2] + (cb[2] - ca[2]) * e + w.z * dist * 0.35 * lift);
+      tmp.q.setFromAxisAngle(F.axis[i], lift * 2.2);
+      for (let c = 0; c < 3; c++) {
+        const o = i * 9 + c * 3;
+        tmp.v.set((A[o] - ca[0]) * (1 - e) + (B[o] - cb[0]) * e, (A[o + 1] - ca[1]) * (1 - e) + (B[o + 1] - cb[1]) * e, (A[o + 2] - ca[2]) * (1 - e) + (B[o + 2] - cb[2]) * e).applyQuaternion(tmp.q);
+        const wob = breathe * Math.sin(time * 0.8 + i * 0.7 + c) * 0.006;
+        s.cur[o] = tmp.c.x + tmp.v.x + wob; s.cur[o + 1] = tmp.c.y + tmp.v.y + wob; s.cur[o + 2] = tmp.c.z + tmp.v.z;
+      }
+      const mixA = (arr: Float32Array[], j: number) => arr[seg][j] * (1 - e) + arr[seg + 1][j] * e;
+      const P = s.cur, o = i * 9;
+      /* stippled face, shaded by how it faces the light */
+      const face = mixA(F.face, i);
+      tmp.e1.set(P[o + 3] - P[o], P[o + 4] - P[o + 1], P[o + 5] - P[o + 2]);
+      tmp.e2.set(P[o + 6] - P[o], P[o + 7] - P[o + 1], P[o + 8] - P[o + 2]);
+      tmp.n.crossVectors(tmp.e1, tmp.e2).normalize();
+      const lit = 0.3 + 0.7 * Math.abs(tmp.n.dot(L));
+      /* back facets fade, so the solid reads as a shell rather than a cage */
+      const facing = tmp.n.dot(view), back = smooth(-0.15, 0.25, facing) * 0.72 + 0.28;
+      /* edges and corner dots */
+      for (let c = 0; c < 3; c++) {
+        const n = (c + 1) % 3, lo = (i * 3 + c) * 6, al = mixA(F.edge, i * 3 + c) * back;
+        lp[lo] = P[o + c * 3]; lp[lo + 1] = P[o + c * 3 + 1]; lp[lo + 2] = P[o + c * 3 + 2];
+        lp[lo + 3] = P[o + n * 3]; lp[lo + 4] = P[o + n * 3 + 1]; lp[lo + 5] = P[o + n * 3 + 2];
+        la[(i * 3 + c) * 2] = al; la[(i * 3 + c) * 2 + 1] = al;
+        const di = i * 3 + c, hot = mixA(F.hot, di);
+        dp[di * 3] = P[o + c * 3]; dp[di * 3 + 1] = P[o + c * 3 + 1]; dp[di * 3 + 2] = P[o + c * 3 + 2];
+        da[di] = mixA(F.dot, di) * (hot > 0.5 ? 0.75 + 0.25 * Math.sin(time * 1.7 + di) : 1);
+        dh[di] = hot; ds[di] = 1.0;
+      }
+      for (let k = 0; k < K; k++) {
+        const j = i * K + k, b0 = res.bary[j * 3], b1 = res.bary[j * 3 + 1], b2 = res.bary[j * 3 + 2];
+        sp[j * 3] = P[o] * b0 + P[o + 3] * b1 + P[o + 6] * b2;
+        sp[j * 3 + 1] = P[o + 1] * b0 + P[o + 4] * b1 + P[o + 7] * b2;
+        sp[j * 3 + 2] = P[o + 2] * b0 + P[o + 5] * b1 + P[o + 8] * b2;
+        sa[j] = face * (1.2 - lit) * res.shade[j] * back; ss[j] = 0.62;
+      }
+    }
+
+    /* amber dust */
+    const ap = res.amber.getAttribute("position").array as Float32Array, as = res.amber.getAttribute("aSize").array as Float32Array, aa = res.amber.getAttribute("aAlpha").array as Float32Array;
+    const pa: V3 = [0, 0, 0], pb: V3 = [0, 0, 0];
+    for (let k = 0; k < AMB; k++) {
+      const p = F.amb[k];
+      const e = reduced ? t : easeInOut(clamp01((t - p.d * 0.5) / 0.5));
+      const [a1, s1] = amberAt(seg, p, time, pa), [a2, s2] = amberAt(seg + 1, p, time, pb);
+      const lift = Math.sin(Math.PI * e);
+      for (let c = 0; c < 3; c++) ap[k * 3 + c] = pa[c] + (pb[c] - pa[c]) * e + (c === 2 ? lift * 0.6 : 0);
+      aa[k] = (a1 * (1 - e) + a2 * e) * (0.75 + 0.25 * Math.sin(time * 2 + k));
+      as[k] = s1 * (1 - e) + s2 * e;
+    }
+
+    for (const g of [res.lines, res.dots, res.stip, res.amber]) for (const n of Object.keys(g.attributes)) g.getAttribute(n).needsUpdate = true;
+    s.init = true;
+
+    const wts = [0, 0, 0, 0]; wts[seg] = 1 - t; wts[seg + 1] = t;
     const vw = state.viewport.width, vh = state.viewport.height;
-    let fit = 0;
-    for (let f = 0; f < 4; f++) fit += w[f] * Math.min(1.15, (vw * 0.92) / EXTENTS[f][0], (vh * 0.9) / EXTENTS[f][1]);
+    let fit = 0; for (let f = 0; f < 4; f++) fit += wts[f] * Math.min(1.15, (vw * 0.92) / EXTENTS[f][0], (vh * 0.9) / EXTENTS[f][1]);
     s.scale = reduced ? fit : THREE.MathUtils.damp(s.scale, fit, 6, dt);
-    u.uPx.value = Math.min(state.size.height, state.size.width * 1.3) * 0.0046 * state.viewport.dpr * Math.sqrt(s.scale);
+    const px = Math.min(state.size.height, state.size.width * 1.3) * 0.0062 * state.viewport.dpr * Math.sqrt(s.scale);
+    res.dotMat.uniforms.uScale.value = px; res.stipMat.uniforms.uScale.value = px; res.ambMat.uniforms.uScale.value = px;
 
     if (group.current) {
       group.current.scale.setScalar(s.scale);
-      /* Each form turns just enough to show it is a volume, never a flat picture. */
-      const swing = [0.42, 0.3, 0.26, 0.5];
-      let sw = 0; for (let f = 0; f < 4; f++) sw += w[f] * swing[f];
-      const ty = reduced ? -0.28 : Math.sin(time * 0.22) * sw - 0.12 + pointer.x * 0.18;
-      const tx = reduced ? 0.08 : Math.sin(time * 0.15) * 0.08 + 0.06 - pointer.y * 0.1;
-      s.rotY = THREE.MathUtils.damp(s.rotY, ty, 2.2, dt);
-      s.rotX = THREE.MathUtils.damp(s.rotX, tx, 2.2, dt);
+      const swing = [0.34, 0.22, 0.24, 0.42];
+      let sw = 0; for (let f = 0; f < 4; f++) sw += wts[f] * swing[f];
+      const ty = reduced ? -0.22 : Math.sin(time * 0.2) * sw - 0.1 + pointer.x * 0.16;
+      const tx = reduced ? 0.1 : Math.sin(time * 0.14) * 0.07 + 0.08 - pointer.y * 0.1;
+      s.rotY = THREE.MathUtils.damp(s.rotY, ty, 2.2, dt); s.rotX = THREE.MathUtils.damp(s.rotX, tx, 2.2, dt);
       group.current.rotation.set(s.rotX, s.rotY, 0);
     }
   });
 
-  return <group ref={group}><points geometry={res.geometry} material={res.material} frustumCulled={false} /></group>;
+  return (
+    <group ref={group}>
+      <points geometry={res.stip} material={res.stipMat} frustumCulled={false} />
+      <points geometry={res.amber} material={res.ambMat} frustumCulled={false} />
+      <lineSegments geometry={res.lines} material={res.lineMat} frustumCulled={false} />
+      <points geometry={res.dots} material={res.dotMat} frustumCulled={false} />
+    </group>
+  );
 }
 
 export default function ZeroOneScene({ progress, reduced = false }: { mode?: Mode; progress?: MutableRefObject<number>; reduced?: boolean }) {
   const host = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(false);
-  const [count, setCount] = useState(0);
+  const [stipple, setStipple] = useState(0);
   useEffect(() => {
     const el = host.current; if (!el) return;
-    const small = window.matchMedia("(max-width: 767px), (pointer: coarse)").matches;
-    setCount(small ? 5200 : 8500);
+    setStipple(window.matchMedia("(max-width: 767px), (pointer: coarse)").matches ? 46 : 70);
     const io = new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting), { rootMargin: "120px 0px" });
     io.observe(el);
     return () => io.disconnect();
   }, []);
   return (
     <div ref={host} style={{ position: "absolute", inset: 0 }}>
-      {count > 0 && <Canvas
+      {stipple > 0 && <Canvas
         frameloop={visible ? "always" : "never"}
         camera={{ position: [0, 0, 8], fov: 35 }}
         dpr={[1, 2]}
@@ -401,7 +388,7 @@ export default function ZeroOneScene({ progress, reduced = false }: { mode?: Mod
         fallback={null}
         style={{ pointerEvents: "none" }}
       >
-        <Sculpture progress={progress} reduced={reduced} count={count} />
+        <Sculpture progress={progress} reduced={reduced} stipple={stipple} />
       </Canvas>}
     </div>
   );

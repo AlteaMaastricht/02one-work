@@ -209,7 +209,7 @@ html.is-loading { overflow: hidden; }
 
 /* =========================================== sections ========================================= */
 .section { padding-block: var(--section-y); }
-.about + .toolkit { padding-top: calc(var(--section-y) * 0.5); }
+.about .toolkit-grid { margin-top: clamp(72px, 9vw, 144px); }
 .section-index { position: relative; display: flex; justify-content: space-between; align-items: baseline; gap: 24px; padding-bottom: 16px; color: var(--dim); }
 .section-index span:first-child { color: var(--fg); }
 .section-index span:last-child { text-align: right; }
@@ -377,7 +377,8 @@ html.is-loading { overflow: hidden; }
 .toolkit-grid p { margin: 0; max-width: 20rem; font-size: 15px; line-height: 1.65; color: var(--muted); }
 
 /* =========================================== contact ========================================== */
-.contact-inner { padding-top: clamp(96px, 11vw, 176px); padding-bottom: 28px; }
+.contact-inner { padding-top: var(--section-y); padding-bottom: 28px; }
+.contact-grid { padding-top: clamp(56px, 7vw, 112px); }
 .contact-grid { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); grid-template-areas: ". title" ". links"; column-gap: var(--col-gap); }
 .contact-title { grid-area: title; margin: 0; font-size: clamp(48px, 6vw, 116px); line-height: 0.95; font-weight: 600; letter-spacing: -0.055em; color: var(--fg); }
 .nowrap { white-space: nowrap; }
