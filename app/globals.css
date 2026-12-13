@@ -379,7 +379,7 @@ html.is-loading { overflow: hidden; }
 /* =========================================== contact ========================================== */
 .contact-inner { padding-top: clamp(96px, 11vw, 176px); padding-bottom: 28px; }
 .contact-grid { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); grid-template-areas: ". title" ". links"; column-gap: var(--col-gap); }
-.contact-title { grid-area: title; margin: 0; max-width: 18em; font-size: clamp(34px, 4.4vw, 76px); line-height: 1.02; font-weight: 600; letter-spacing: -0.05em; color: #e5271b; }
+.contact-title { grid-area: title; margin: 0; font-size: clamp(48px, 6vw, 116px); line-height: 0.95; font-weight: 600; letter-spacing: -0.055em; color: #e5271b; }
 .nowrap { white-space: nowrap; }
 .contact-links { grid-area: links; display: grid; grid-template-columns: 1fr 1fr; column-gap: clamp(24px, 3vw, 44px); margin-top: clamp(40px, 5vw, 72px); }
 .contact-links a {
@@ -465,7 +465,7 @@ html.is-loading { overflow: hidden; }
   .toolkit-grid h3 { margin-top: 20px; }
 
   .contact-grid { grid-template-columns: 1fr; grid-template-areas: "title" "links"; }
-    .contact-title { font-size: clamp(32px, 9.4vw, 64px); }
+    .contact-title { font-size: clamp(38px, 11.6vw, 84px); }
     .contact-links { margin-top: 36px; column-gap: 20px; }
   .contact-links a { font-size: clamp(24px, 7vw, 36px); }
   .footer-inner { flex-wrap: wrap; row-gap: 10px; }
