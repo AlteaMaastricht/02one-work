@@ -326,7 +326,7 @@ export default function SiteExperience() {
       <section id="contact" className="contact" data-theme="light">
         <div className="container contact-inner">
           <div className="contact-grid">
-            <h2 className="contact-title" data-split>Want to find a solution for business data-driven decisions or workflow automations?</h2>
+            <h2 className="contact-title" data-split>Want to find a solution for business data-driven decisions or workflow automations<span className="accent">?</span></h2>
             <div className="contact-links">
               <a className="is-primary" href="mailto:arthur.altea@gmail.com">Email <ArrowUpRight /></a>
               <a href="https://www.linkedin.com/in/arthur-maars/" target="_blank" rel="noopener noreferrer">LinkedIn <ArrowUpRight /></a>
