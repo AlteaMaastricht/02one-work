@@ -1,4 +1,4 @@
-# 02/ONE — 02one.work
+# 02/ONE.work
 
 A Next.js App Router portfolio and applied-AI studio site. Editorial typography meets a custom Three.js node system and GSAP scroll choreography.
 
@@ -24,37 +24,20 @@ Open http://localhost:3000.
 npm run typecheck
 npm run build
 ```
-Next.js static export is configured with `output: "export"`. The production site is generated in `out/`.
+Next.js prerenders the homepage, the project pages, `robots.txt` and `sitemap.xml`. The configured output is `standalone`. To preview the production build locally with its public assets, run the following from the repository root after building.
 
-## Cloudflare Pages
-Keep the existing Git-connected Cloudflare Pages project and set:
-
-| Setting | Value |
-|---|---|
-| Framework preset | Next.js (Static HTML Export) |
-| Production branch | `main` |
-| Build command | `npm run build` |
-| Build output directory | `out` |
-| Root directory | `/` |
-| Node.js version | `22` |
-
-The custom domain and DNS records do not need to change. Static export is intentional for this portfolio: it does not currently require a Node server, API routes, cookies or server actions. If dynamic server functionality is needed later, move to a Cloudflare Workers adapter.
-
-## Structure
-```
-app/
-  globals.css
-  layout.tsx
-  page.tsx
-  robots.ts
-  sitemap.ts
-components/
-  site-experience.tsx
-  zero-one-scene.tsx
-public/
-  favicon.svg
-  og-image.svg
-  _headers
+```bash
+cp -R public .next/standalone/
+cp -R .next/static .next/standalone/.next/
+HOSTNAME=127.0.0.1 PORT=3000 node .next/standalone/server.js
 ```
 
-Project descriptions retain prototype and evaluation caveats. Update contact and social links in `components/site-experience.tsx` if they change.
+## Updating the portfolio
+
+- Edit `lib/projects.ts` to update project cards, case studies and their source links. Keep the evidence and limitations together. The project slugs also drive the sitemap and internal links.
+- Use `lib/seo.ts` for page titles, descriptions, the site name and the canonical domain. The Cloudflare HTTP redirect in `next.config.ts` is scoped to the production host. It uses the forwarded protocol and preserves paths and query strings.
+- Keep the sharing images in `public/social/` at 1200 × 630 pixels. The homepage uses `02one-work.png` and each project uses its slug as the PNG filename.
+- `components/brand.tsx` renders the complete wordmark. The tab and touch icons are in `public/` and linked in `app/layout.tsx`.
+- Contact and profile links live in `components/site-experience.tsx`.
+
+After a release, check that the URLs in [the sitemap](https://02one.work/sitemap.xml) return the expected HTTPS pages and that each page links to its own canonical URL. Check [robots.txt](https://02one.work/robots.txt) and the image URLs in the Open Graph metadata on the deployed domain.
