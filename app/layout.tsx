@@ -23,7 +23,7 @@ const geistMono = localFont({
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   applicationName: siteName,
-  icons: { icon: "/favicon.svg" },
+  icons: { icon: { url: "/favicon-02one.svg", type: "image/svg+xml", sizes: "any" } },
   robots: { index: true, follow: true },
 };
 export const viewport: Viewport = { themeColor: "#f5f4f0", colorScheme: "light" };
