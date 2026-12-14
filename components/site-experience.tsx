@@ -93,12 +93,12 @@ export default function SiteExperience({ children }: { children: ReactNode }) {
   return <div ref={root} className="site-shell">
     <div className="loader" aria-hidden="true">
       <div className="loader-panel" />
-      <div className="loader-word">{["0", "2", "/", "O", "N", "E"].map((ch, i) => <span key={i} style={{ animationDelay: `${i * 45}ms` }} className={ch === "/" ? "slash" : undefined}>{ch}</span>)}</div>
+      <div className="loader-word">{["0", "2", "/", "O", "N", "E", ".work"].map((ch, i) => <span key={i} style={{ animationDelay: `${i * 45}ms` }} className={ch === "/" ? "slash" : ch === ".work" ? "brand-work is-highlighted" : undefined}>{ch}</span>)}</div>
     </div>
     <a className="skip-link" href="#main">Skip to content</a>
     <header ref={header} className="site-header" data-theme="light">
       <div className="container header-inner">
-        <a className="brand-link" href="#top" aria-label="02/ONE home" onClick={close}><Brand /></a>
+        <a className="brand-link" href="#top" aria-label="02/ONE.work home" onClick={close}><Brand highlightWork /></a>
         <button className="mobile-menu-button" onClick={() => setMenu(!menu)} aria-label={menu ? "Close menu" : "Open menu"} aria-expanded={menu} aria-controls="main-nav">{menu ? <X size={22} strokeWidth={1.6} /> : <Menu size={22} strokeWidth={1.6} />}</button>
         <nav id="main-nav" className={menu ? "main-nav is-open" : "main-nav"} aria-label="Main navigation">
           <a href="#work" onClick={close} style={navStyle(0)}>Selected work</a><a href="#principle" onClick={close} style={navStyle(1)}>The principle</a><a href="#about" onClick={close} style={navStyle(2)}>About</a><a className="nav-contact" href="#contact" onClick={close} style={navStyle(3)}>Let&apos;s talk <ArrowUpRight size={15} /></a>
@@ -214,7 +214,7 @@ export default function SiteExperience({ children }: { children: ReactNode }) {
     </main>
     <footer className="site-footer" data-theme="light">
       <div className="container footer-inner">
-        <a className="brand-link" href="#top" aria-label="02/ONE home"><Brand /></a>
+        <a className="brand-link" href="#top" aria-label="02/ONE.work home"><Brand /></a>
         <span>FROM ZERO TO ONE. © {new Date().getFullYear()}</span>
         <a href="#top">BACK TO TOP ↑</a>
       </div>

@@ -62,7 +62,7 @@ export default async function ProjectPage(props: Props) {
       <JsonLd graph={graph} />
       <div className="container">
         <header className={styles.header}>
-          <Link className="brand-link" href="/" aria-label="02/ONE home" prefetch={false}><Brand /></Link>
+          <Link className="brand-link" href="/" aria-label="02/ONE.work home" prefetch={false}><Brand /></Link>
           <Link href="/#work" className="text-arrow" prefetch={false}><ArrowLeft size={16} />Selected work</Link>
         </header>
         <main>

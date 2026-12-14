@@ -12,7 +12,7 @@ export function pageMetadata(title: string, description: string, path: string, p
     width: 1200,
     height: 630,
     type: "image/png",
-    alt: "02/ONE — From zero to one",
+    alt: "02/ONE.work — From zero to one",
   };
 
   return {
