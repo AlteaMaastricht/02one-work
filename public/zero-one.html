@@ -69,17 +69,27 @@ function createDimensions(THREE) {
   root.add(sculpture);
 
   const centroid = ([a, b, c]) => a.clone().add(b).add(c).divideScalar(3);
+  // A closed, triangular-section lantern wraps around the opening of the zero.
   const halo = [];
-  function rim(i, inside, side) {
-    const angle = i * tau / 15;
-    const radius = inside ? 0.74 : i % 3 === 0 ? 1.36 : 1.22;
-    return new Vector3(radius * Math.cos(angle), radius * 1.36 * Math.sin(angle), side * (inside ? 0.43 : 0.17));
+  const sections = 10;
+  const profile = [[1.27, 0], [0.69, 0.43], [0.69, -0.43]];
+  function rim(i, side) {
+    const angle = (i + 0.5) * tau / sections;
+    const [radius, depth] = profile[side];
+    const ridge = (i % 2 === 0 ? 1 : -1) * (side === 0 ? 0.09 : 0.04);
+    return new Vector3(
+      (radius + ridge) * Math.cos(angle),
+      (radius + ridge * 0.55) * Math.sin(angle) * 1.47,
+      depth * (i % 2 === 0 ? 1.15 : 0.91),
+    );
   }
-  for (const side of [1, -1]) {
-    for (let i = 0; i < 15; i++) {
-      const a = rim(i, true, side), b = rim(i + 1, true, side);
-      const c = rim(i + 1, false, side), d = rim(i, false, side);
-      halo.push([a, b, d], [b, c, d]);
+  for (let i = 0; i < sections; i++) {
+    for (let side = 0; side < profile.length; side++) {
+      const next = (side + 1) % profile.length;
+      const a = rim(i, side), b = rim(i + 1, side);
+      const c = rim(i + 1, next), d = rim(i, next);
+      if ((i + side) % 2 === 0) halo.push([a, b, c], [a, c, d]);
+      else halo.push([a, b, d], [b, c, d]);
     }
   }
 
@@ -97,21 +107,33 @@ function createDimensions(THREE) {
 
   const outline = [[-0.93, 0.79], [-0.02, 1.88], [0.49, 1.88], [0.49, -1.88], [-0.24, -1.88], [-0.24, 0.67], [-0.57, 0.41]]
     .map(([x, y]) => new Vector2(x + 0.14, y));
+  const oneDepth = 0.35;
   const point = (i, z) => new Vector3(outline[i].x, outline[i].y, z);
-  const loft = [];
-  for (const z of [0.33, -0.33]) {
-    for (const face of THREE.ShapeUtils.triangulateShape(outline, [])) loft.push(face.map(i => point(i, z)));
+  const column = [];
+  function raisePanel(a, b, c, direction, rise) {
+    const peak = centroid([a, b, c]).addScaledVector(direction, rise);
+    column.push([a, b, peak], [b, c, peak], [c, a, peak]);
   }
-  outline.forEach((_, i) => {
+  for (const side of [1, -1]) {
+    const direction = new Vector3(0, 0, side);
+    for (const [a, b, c] of THREE.ShapeUtils.triangulateShape(outline, [])) {
+      const z = side * oneDepth;
+      raisePanel(point(a, z), point(b, z), point(c, z), direction, 0.23);
+    }
+  }
+  // The longer side panels flare into ridges, while the flag and foot stay crisp.
+  outline.forEach((corner, i) => {
     const j = (i + 1) % outline.length;
-    const a = point(i, 0.33), b = point(j, 0.33);
-    const c = point(j, -0.33), d = point(i, -0.33);
-    loft.push([a, b, c], [c, d, a]);
-  });
-  const column = loft.flatMap(([a, b, c], i) => {
-    if (i >= 12) return [[a, b, c]];
-    const ab = a.clone().lerp(b, 0.5), bc = b.clone().lerp(c, 0.5), ca = c.clone().lerp(a, 0.5);
-    return [[a, ab, ca], [ab, b, bc], [ca, bc, c], [ab, bc, ca]];
+    const a = point(i, oneDepth), b = point(j, oneDepth);
+    const c = point(j, -oneDepth), d = point(i, -oneDepth);
+    if (i < 4) {
+      const next = outline[j];
+      const outward = new Vector3(corner.y - next.y, next.x - corner.x, 0).normalize();
+      raisePanel(a, b, c, outward, 0.14);
+      raisePanel(c, d, a, outward, 0.14);
+    } else {
+      column.push([a, b, c], [c, d, a]);
+    }
   });
 
   // Keep corresponding panels in the same vertical and angular neighborhoods.
@@ -265,13 +287,14 @@ function createDimensions(THREE) {
     sculpture.rotation.set(-0.09 + py * 0.15 + middle * 0.20, -0.29 + px * 0.29 + middle * (0.38 * Math.sin(clock * 0.47) + (p - 0.5) * 1.55), -0.12 + 0.17 * resolve);
     sculpture.updateMatrix();
 
+    const blush = 0.72 + middle * 0.21;
     for (const shader of [strands, cast, nodes, bloom]) {
-      shader.uniforms.low.value.copy(gold).lerp(pink, middle * 0.45).lerp(violet, resolve * 0.40);
-      shader.uniforms.high.value.copy(softWhite).lerp(pink, middle * 0.93).lerp(violet, resolve * 0.86);
+      shader.uniforms.low.value.copy(gold).lerp(pink, 0.29 + middle * 0.16);
+      shader.uniforms.high.value.copy(softWhite).lerp(pink, blush).lerp(violet, resolve * 0.26);
       shader.uniforms.time.value = clock;
       shader.uniforms.pixels.value = Math.min(pixelRatio, 2);
     }
-    groundLight.uniforms.tint.value.copy(gold).lerp(pink, middle * 0.78).lerp(violet, resolve * 0.64);
+    groundLight.uniforms.tint.value.copy(gold).lerp(pink, 0.56 + middle * 0.22).lerp(violet, resolve * 0.21);
     groundLight.uniforms.power.value = 0.24 + 0.21 * middle + 0.11 * pulse;
 
     const wire = filament.getAttribute("position"), energy = filament.getAttribute("aEnergy");
@@ -302,7 +325,7 @@ function createDimensions(THREE) {
           visibility = Math.min(visibility, 1 - smoothstep(distance, 2.6, 3.85));
           footprint.setXYZ(index + end, lerp(emitter.x, world.x, reach), floorY, lerp(emitter.z, world.z, reach));
         }
-        const strength = visibility * paths[j].brightness * (0.38 + middle * 0.62);
+        const strength = visibility * paths[j].brightness * (0.79 + middle * 0.21);
         reflected.setX(index, strength);
         reflected.setX(index + 1, strength);
       }
@@ -333,7 +356,7 @@ function createDimensions(THREE) {
       world.set(0.23, level * 3.05, 0.24);
       vertex.lerp(world, resolve);
       lamps.setXYZ(i, vertex.x, vertex.y, vertex.z);
-      lampEnergy.setX(i, 0.38 + 0.26 * middle + 0.16 * pulse);
+      lampEnergy.setX(i, 0.53 + 0.11 * middle + 0.16 * pulse);
     }
     for (const attribute of [wire, energy, footprint, reflected, dust, spark, lamps, lampEnergy]) attribute.needsUpdate = true;
   }
