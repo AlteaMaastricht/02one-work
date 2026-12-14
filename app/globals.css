@@ -240,6 +240,18 @@ html.is-loading { overflow: hidden; }
   -webkit-mask-image: radial-gradient(ellipse 42% 46% at 69% 52%, #000 10%, transparent 100%); mask-image: radial-gradient(ellipse 42% 46% at 69% 52%, #000 10%, transparent 100%);
 }
 .scene-canvas { position: absolute; top: calc(var(--header-h) + 36px); bottom: 76px; left: 40%; right: 0; }
+.scene-canvas::before {
+  content: "";
+  position: absolute;
+  inset: 0 var(--gutter) 0 0;
+  background: radial-gradient(ellipse at 50% 46%, #281526 0%, #13131f 35%, #0c0d15 68%, #151621 100%);
+  border: 1px solid #2d2c3c;
+  border-radius: 2px;
+  pointer-events: none;
+}
+@media (max-width: 767px) {
+  .scene-canvas::before { left: var(--gutter); }
+}
 .stage-hud { position: absolute; inset: 0; pointer-events: none; }
 .scene-topline, .scene-bottomline { position: absolute; left: var(--gutter); right: var(--gutter); display: flex; justify-content: space-between; gap: 16px; color: var(--dim); }
 .scene-topline { top: calc(var(--header-h) + 20px); }
