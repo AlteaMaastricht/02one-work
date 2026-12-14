@@ -6,13 +6,13 @@ export const homeTitle = `${siteName} — Applied AI, Workflow Automation & Opti
 export const homeDescription =
   "Explore applied AI and business analytics projects from 02/ONE.work, including tender screening, workflow automation, anomaly detection and route optimization.";
 
-export function pageMetadata(title: string, description: string, path: string, project?: { slug: string }): Metadata {
+export function pageMetadata(title: string, description: string, path: string): Metadata {
   const image = {
-    url: `/social/${project?.slug ?? "02one-work"}.png`,
+    url: "/og-image.svg",
     width: 1200,
     height: 630,
-    type: "image/png",
-    alt: "02/ONE.work — From zero to one",
+    type: "image/svg+xml",
+    alt: "02/ONE — From zero to one",
   };
 
   return {
