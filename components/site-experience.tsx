@@ -120,8 +120,8 @@ export default function SiteExperience() {
       const html = document.documentElement;
       const loader = node.querySelector<HTMLElement>(".loader");
       const letters = loader ? loader.querySelectorAll(".loader-word span") : [];
-      /* The scene arrives as a card that rises and grows to fill the screen. */
-      gsap.set(".hero-bg", { autoAlpha: 1, scale: 0.8, yPercent: 9, transformOrigin: "50% 100%" });
+      /* Fade the canvas in at its native size, keeping its pixels sharp. */
+      gsap.set(".hero-bg", { autoAlpha: 0 });
       gsap.set(lines, { autoAlpha: 0, y: 32, filter: "blur(24px)" });
       gsap.set(".hero-title", { visibility: "visible" });
       gsap.set(intro, { autoAlpha: 0, y: 20, filter: "blur(16px)" });
@@ -142,15 +142,14 @@ export default function SiteExperience() {
         reveal = 1.15;
       }
       tl.call(() => { html.classList.remove("is-loading"); lenis?.start(); }, [], reveal)
-        .to(".hero-bg", { scale: 1, yPercent: 0, duration: 1.45, ease: "expo.out", clearProps: "transform" }, reveal - 0.1)
+        .to(".hero-bg", { autoAlpha: 1, duration: 1.2, ease: "power2.out", clearProps: "opacity,visibility" }, reveal - 0.1)
         .to(lines, { autoAlpha: 1, y: 0, filter: "blur(0px)", duration: 1.1, stagger: 0.12, clearProps: "filter" }, reveal + 0.55)
         .to(intro, { autoAlpha: 1, y: 0, filter: "blur(0px)", duration: 0.9, stagger: 0.07, clearProps: "filter" }, reveal + 0.8)
         .to(head, { autoAlpha: 1, y: 0, duration: 0.9, clearProps: "transform,opacity,visibility" }, reveal + 0.85)
         .fromTo(".hero-underline", { scaleX: 0 }, { scaleX: 1, duration: 1.0, ease: "expo.inOut" }, reveal + 1.05);
 
-      /* Hero recedes as you leave it; the field drifts a little slower than the words. */
+      /* Hero text recedes as you leave it. */
       gsap.to(".hero-inner", { yPercent: -10, ease: "none", scrollTrigger: { trigger: ".hero", start: "top top", end: "bottom top", scrub: true } });
-      gsap.to(".hero-scene-wrap", { yPercent: 10, ease: "none", scrollTrigger: { trigger: ".hero", start: "top top", end: "bottom top", scrub: true } });
 
       /* ---------- Headlines: masked line rise. ---------- */
       gsap.utils.toArray<HTMLElement>("[data-split]").forEach((el) => {
@@ -241,7 +240,7 @@ export default function SiteExperience() {
 
     <main id="main">
       <section id="top" className="hero" data-theme="light">
-        <div className="hero-bg" aria-hidden="true"><div className="hero-scene-wrap"><HeroScene reduced={reduced} /></div><div className="hero-blur hero-blur-3" /><div className="hero-blur hero-blur-2" /><div className="hero-blur hero-blur-1" /><div className="hero-fade" /></div>
+        <div className="hero-bg" aria-hidden="true"><div className="hero-scene-wrap"><HeroScene reduced={reduced} /></div><div className="hero-fade" /></div>
         <div className="container hero-inner">
           <div className="hero-main">
             <div className="hero-kicker" data-intro><span className="status-pip" /> Applied AI and Data-Driven Decision</div>

@@ -8,8 +8,8 @@ import * as THREE from "three";
 /* ------------------------------------------------------------------------------------------------
    Front-page scene: a pale studio set of plinths and walls, with iridescent glass forms drifting
    through it. The glass zero holds one amber point of intent; the glass one stands on its plinth.
-   Real-time three.js: transmission at reduced resolution, static shadows, paused off screen and
-   drawn once for reduced motion.
+   Real-time three.js with full-resolution glass and static shadows. The animation pauses off screen
+   and draws once for reduced motion.
 ------------------------------------------------------------------------------------------------ */
 
 const SET = "#e4e2dc";
@@ -46,7 +46,7 @@ function Studio() {
     scene.environmentIntensity = 0.55;
     scene.background = new THREE.Color(BG);
     scene.fog = new THREE.Fog(BG, 30, 60);
-    gl.transmissionResolutionScale = 0.6;
+    gl.transmissionResolutionScale = 1;
     gl.toneMappingExposure = 1.0;
     return () => {
       env.dispose(); pmrem.dispose();
@@ -70,9 +70,11 @@ function Drift({ position, phase, bob = 0.18, speed = 0.5, spin = [0, 0.12, 0], 
   position: [number, number, number]; phase: number; bob?: number; speed?: number; spin?: [number, number, number]; tilt?: [number, number, number]; rock?: number; children: ReactNode;
 }) {
   const ref = useRef<THREE.Group>(null);
-  useFrame((state) => {
+  const time = useRef(0);
+  useFrame((_, delta) => {
     const g = ref.current; if (!g) return;
-    const t = state.clock.elapsedTime + phase;
+    time.current += Math.min(delta, 0.05);
+    const t = time.current + phase;
     g.position.y = position[1] + Math.sin(t * speed) * bob;
     g.rotation.set(tilt[0] + t * spin[0], tilt[1] + t * spin[1] + Math.sin(t * 0.32) * rock, tilt[2] + t * spin[2]);
   });
@@ -94,17 +96,20 @@ function Rig() {
   }, [camera, size]);
   const pointer = useRef({ x: 0, y: 0 });
   const eased = useRef({ x: 0, y: 0 });
+  const time = useRef(0);
   useEffect(() => {
     if (!window.matchMedia("(pointer: fine)").matches) return;
     const move = (e: PointerEvent) => { pointer.current.x = e.clientX / window.innerWidth - 0.5; pointer.current.y = e.clientY / window.innerHeight - 0.5; };
     window.addEventListener("pointermove", move, { passive: true });
     return () => window.removeEventListener("pointermove", move);
   }, []);
-  useFrame((state, dt) => {
+  useFrame((_, dt) => {
+    dt = Math.min(dt, 0.05);
+    time.current += dt;
     const k = 1 - Math.exp(-dt * 2.2);
     eased.current.x += (pointer.current.x - eased.current.x) * k;
     eased.current.y += (pointer.current.y - eased.current.y) * k;
-    const t = state.clock.elapsedTime;
+    const t = time.current;
     const aspect = size.width / size.height;
     const portrait = aspect < 0.9;
     const dist = portrait ? 24 : aspect < 1.4 ? 19 : 16.5;
@@ -116,6 +121,14 @@ function Rig() {
 }
 
 function Stage() {
+  const { gl, invalidate } = useThree();
+  useEffect(() => {
+    // The architecture and shadow-casting geometry stay still while the glass drifts.
+    gl.shadowMap.autoUpdate = false;
+    gl.shadowMap.needsUpdate = true;
+    invalidate();
+    return () => { gl.shadowMap.autoUpdate = true; };
+  }, [gl, invalidate]);
   return (
     <group>
       <mesh rotation-x={-Math.PI / 2} receiveShadow><planeGeometry args={[60, 60]} /><meshStandardMaterial color={SET} roughness={0.95} /></mesh>
@@ -164,8 +177,6 @@ export default function HeroScene({ reduced = false }: { reduced?: boolean }) {
   const host = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(true);
   const [ready, setReady] = useState(false);
-  const [coarse, setCoarse] = useState(false);
-  useEffect(() => { setCoarse(window.matchMedia("(pointer: coarse)").matches); }, []);
   useEffect(() => {
     const el = host.current; if (!el) return;
     const io = new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting));
@@ -180,15 +191,15 @@ export default function HeroScene({ reduced = false }: { reduced?: boolean }) {
         shadows
         frameloop={!visible ? "never" : reduced ? "demand" : "always"}
         camera={{ fov: 30, near: 0.5, far: 120, position: [15, 12, 16] }}
-        dpr={[1, coarse ? 1.25 : 1.5]}
+        dpr={[1, 2]}
         resize={{ offsetSize: true }}
         gl={{ antialias: true, alpha: false, powerPreference: "high-performance" }}
-        onCreated={({ gl }) => { gl.setClearColor(BG); gl.shadowMap.type = THREE.VSMShadowMap; requestAnimationFrame(() => setReady(true)); }}
+        onCreated={({ gl }) => { gl.setClearColor(BG); gl.shadowMap.type = THREE.PCFSoftShadowMap; requestAnimationFrame(() => setReady(true)); }}
         fallback={null}
       >
         <Studio />
         <hemisphereLight args={["#ffffff", "#cfcac0", 0.25]} />
-        <directionalLight position={[8, 12, 3]} intensity={3} castShadow shadow-mapSize={[1024, 1024]} shadow-bias={-0.0006} shadow-radius={14} shadow-blurSamples={16}
+        <directionalLight position={[8, 12, 3]} intensity={3} castShadow shadow-mapSize={[2048, 2048]} shadow-bias={-0.0006} shadow-radius={2}
           shadow-camera-left={-9} shadow-camera-right={9} shadow-camera-top={9} shadow-camera-bottom={-9} shadow-camera-near={1} shadow-camera-far={30} />
         <Rig />
         <Stage />
