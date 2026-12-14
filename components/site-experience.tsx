@@ -21,10 +21,9 @@ const projects = [
   { n: "06", type: "OPERATIONS RESEARCH / NETWORKS", title: "Last-Mile Delivery Network", desc: "A consulting case redesigning a parcel-delivery network in Maastricht, optimizing service-point and parcel-locker locations using network analysis and mathematical optimization.", note: "Scenario evaluation · Spatial network modelling", tags: ["Python", "NetworkX", "OR-Tools", "GIS"], url: "https://github.com/AlteaMaastricht/maastricht-service-point-optimization", art: "map" },
 ];
 const chapters = [
-  { n: "01", label: "THE ORIGIN", title: <>Everything<br />starts somewhere.</>, copy: "A clear question. A real constraint. A problem worth solving. Every useful system starts with a point of intent." },
-  { n: "02", label: "DECONSTRUCT", title: <>Make complexity<br />legible.</>, copy: "Break the problem into signals, components and relationships. Find what matters. Discard what does not." },
-  { n: "03", label: "CONNECT", title: <>Structure creates<br />intelligence.</>, copy: "Connect data, tools and decisions into a coherent system. The parts become more useful together than they are alone." },
-  { n: "04", label: "MAKE IT REAL", title: <>From zero<br />to one<span className="accent">.</span></>, copy: "Not another concept deck. A working product: tested, useful and ready to evolve. The point is not to describe the possible. It is to build it." },
+  { n: "01", label: "ZERO", title: <>Everything<br />starts somewhere.</>, copy: "A clear question. A real constraint. A problem worth solving. Every useful system starts at zero." },
+  { n: "02", label: "DECONSTRUCT / STRUCTURE", title: <>Break it down.<br />Build the pattern.</>, copy: "Separate a complex problem into its parts. Reveal the relationships, then shape them into a clear, connected structure." },
+  { n: "03", label: "ONE", title: <>From zero<br />to one<span className="accent">.</span></>, copy: "Not another concept deck. A working product: tested, useful and ready to evolve. The point is not to describe the possible. It is to build it." },
 ];
 
 /* The page palette. Keep in sync with the theme set in globals.css. */
@@ -96,7 +95,7 @@ export default function SiteExperience() {
       /* State k is fully formed while chapter k sits in its reading position. */
       /* Chapters start half a screen into the story, so the stage is locked before the first one reads. */
       if (story.current) ScrollTrigger.create({
-        trigger: story.current, start: () => `top ${-0.2 * window.innerHeight}px`, end: () => `+=${3 * window.innerHeight}`, invalidateOnRefresh: true,
+        trigger: story.current, start: () => `top ${-0.2 * window.innerHeight}px`, end: () => `+=${2 * window.innerHeight}`, invalidateOnRefresh: true,
         onUpdate: (self) => { progress.current = self.progress; if (bar) bar.style.transform = `scaleX(${self.progress})`; },
         onRefresh: (self) => { progress.current = self.progress; if (bar) bar.style.transform = `scaleX(${self.progress})`; },
       });
@@ -275,7 +274,7 @@ export default function SiteExperience() {
             <div className="stage-grid" aria-hidden="true" />
             <div className="scene-canvas" aria-hidden="true"><ZeroOneScene mode="story" progress={progress} reduced={reduced} /></div>
             <div className="container stage-hud">
-              <div className="scene-bottomline"><span>IDEA <i>→</i> STRUCTURE <i>→</i> PRODUCT</span><span>SCROLL TO MORPH</span></div>
+              <div className="scene-bottomline"><span>0 <i>→</i> DECONSTRUCT / STRUCTURE <i>→</i> 1</span><span>SCROLL TO MORPH</span></div>
               <div className="scene-corner scene-corner-tl" /><div className="scene-corner scene-corner-br" />
             </div>
             <div className="scene-progress"><i /></div>
