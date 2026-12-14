@@ -1,14 +1,12 @@
 import type { MetadataRoute } from "next";
+import { projectPath, projects } from "@/lib/projects";
+import { siteUrl } from "@/lib/seo";
 
 export const dynamic = "force-static";
 
 export default function sitemap(): MetadataRoute.Sitemap {
   return [
-    {
-      url: "https://02one.work",
-      lastModified: new Date("2026-12-11"),
-      changeFrequency: "monthly",
-      priority: 1,
-    },
+    { url: siteUrl },
+    ...projects.map(({ slug }) => ({ url: new URL(projectPath(slug), siteUrl).href })),
   ];
 }
