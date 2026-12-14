@@ -30,8 +30,8 @@ function Sculpture({ progress, reduced = false, host }: Props & { host: RefObjec
 
   useEffect(() => () => artwork.dispose(), [artwork]);
 
-  useFrame(({ viewport }, delta) => {
-    artwork.update(progress?.current ?? 0, Math.min(delta, 0.05), viewport.width, viewport.height, pointer.current.x, pointer.current.y, reduced);
+  useFrame(({ viewport, gl }, delta) => {
+    artwork.update(progress?.current ?? 0, Math.min(delta, 0.05), viewport.width, viewport.height, pointer.current.x, pointer.current.y, reduced, gl.getPixelRatio());
   });
 
   return <primitive object={artwork.root} />;
@@ -52,8 +52,7 @@ export default function ZeroOneScene({ progress, reduced = false }: Props) {
   return (
     <div ref={host} style={{ position: "absolute", inset: 0 }}>
       <Canvas
-        orthographic
-        camera={{ position: [0, 0, 12], zoom: 130, near: 0.1, far: 40 }}
+        camera={{ position: [0, 1.35, 9], fov: 37, near: 0.1, far: 40 }}
         frameloop={visible ? "always" : "never"}
         dpr={[1, 2]}
         gl={{ alpha: true, antialias: true }}
