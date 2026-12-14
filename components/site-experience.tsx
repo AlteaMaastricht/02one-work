@@ -91,7 +91,10 @@ export default function SiteExperience({ children }: { children: ReactNode }) {
   const navStyle = (i: number) => ({ "--i": i } as CSSProperties);
 
   return <div ref={root} className="site-shell">
-    <div className="loader" aria-hidden="true"><Brand /></div>
+    <div className="loader" aria-hidden="true">
+      <div className="loader-panel" />
+      <div className="loader-word">{["0", "2", "/", "O", "N", "E"].map((ch, i) => <span key={i} style={{ animationDelay: `${i * 45}ms` }} className={ch === "/" ? "slash" : undefined}>{ch}</span>)}</div>
+    </div>
     <a className="skip-link" href="#main">Skip to content</a>
     <header ref={header} className="site-header" data-theme="light">
       <div className="container header-inner">

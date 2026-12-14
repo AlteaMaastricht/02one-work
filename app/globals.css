@@ -142,22 +142,27 @@ html.menu-open .site-header::before { opacity: 0; }
   .main-nav.is-open > a { opacity: 1; transform: none; transition-delay: calc(var(--i) * 70ms + 180ms); }
 }
 
-/* Start with the real wordmark. The paper lifts independently of hydration and WebGL. */
+/* The original 02/ONE loader wordmark stays separate from the compact header mark. */
 .loader { display: none; }
 @media (prefers-reduced-motion: no-preference) and (scripting: enabled) {
-  .loader {
-    display: grid; place-items: center; position: fixed; inset: 0; z-index: 100;
-    background: var(--paper); pointer-events: none; user-select: none;
-    animation: paper-lift 0.48s 0.55s cubic-bezier(0.76, 0, 0.24, 1) forwards;
+  .loader { display: block; position: fixed; inset: 0; z-index: 100; pointer-events: none; user-select: none; }
+  .loader-panel { position: absolute; inset: 0; z-index: 0; background: var(--paper); transform-origin: top; animation: paper-lift 0.48s 0.78s cubic-bezier(0.76, 0, 0.24, 1) forwards; }
+  .loader-word {
+    position: absolute; inset: 0; z-index: 1; display: flex; align-items: center; justify-content: center;
+    font-size: min(calc((100vw - 2 * var(--gutter)) / 6.6), 22vh); font-weight: 700; font-stretch: 112%;
+    letter-spacing: 0.06em; line-height: 1; color: var(--ink);
   }
+  .loader-word span { display: inline-block; animation: loader-letter-in 0.48s var(--ease-out) backwards; }
+  .loader-word .slash { color: var(--signal); }
+  .loader-word { animation: loader-word-out 0.24s ease-in 0.67s forwards; }
   html:has(:target, :focus-visible) .loader { visibility: hidden; }
-  .loader .brand { font-size: min(13vw, 21svh, 210px); animation: wordmark-in 0.5s var(--ease-out); }
   .hero-line-inner, .hero-copy, .hero-actions { animation: hero-rise 0.78s 0.56s var(--ease-out) backwards; }
   .hero-line-two .hero-line-inner, .hero-copy { animation-delay: 0.64s; }
   .hero-underline { animation: draw-line 0.82s 0.72s var(--ease-out) backwards; }
 }
-@keyframes wordmark-in { from { transform: translateY(0.16em); opacity: 0.45; } }
-@keyframes paper-lift { to { transform: translateY(-100%); visibility: hidden; } }
+@keyframes loader-letter-in { from { opacity: 0; filter: blur(24px); transform: translateY(0.12em); } }
+@keyframes loader-word-out { to { opacity: 0; filter: blur(18px); } }
+@keyframes paper-lift { to { transform: scaleY(0); visibility: hidden; } }
 @keyframes hero-rise { from { transform: translateY(22px); } }
 @keyframes draw-line { from { transform: scaleX(0); } }
 
