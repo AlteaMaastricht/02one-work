@@ -4,7 +4,7 @@ export const siteName = "02/ONE.work";
 export const siteUrl = "https://02one.work/";
 export const homeTitle = `${siteName} — Applied AI, Workflow Automation & Optimization`;
 export const homeDescription =
-  "Explore applied AI and business analytics projects from 02/ONE.work, including tender screening, workflow automation, anomaly detection and route optimization.";
+  "Applied AI for workflow automation and data-driven decisions. See tender screening, anomaly detection and route optimization projects with public code.";
 
 export function pageMetadata(title: string, description: string, path: string): Metadata {
   const image = {

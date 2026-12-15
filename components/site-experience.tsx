@@ -13,18 +13,21 @@ const ZeroOneScene = dynamic(() => import("./zero-one-scene"), { ssr: false });
 const HeroScene = dynamic(() => import("./hero-scene"), { ssr: false });
 
 const projects = [
-  { n: "01", type: "APPLIED AI / AGENTIC WORKFLOW", title: "SuitBid", desc: "An AI tender-intelligence assistant. It screens Dutch and English public tenders, extracts requirements, matches evidence and drafts cited bid/no-bid memos for human review.", note: "Portfolio prototype · Evaluation in progress", tags: ["Python", "LLM agents", "FastAPI", "Evaluation"], url: "https://tenders.02one.work/", source: "https://github.com/AlteaMaastricht/tender-copilot", art: "suit" },
-  { n: "02", type: "OPTIMIZATION / C++", title: "Consultancy Routing Optimizer", desc: "A multithreaded C++17 simulated-annealing solver that assigns and routes consultants across candidate orders, balancing revenue and labour cost.", note: "Feasibility validation · Synthetic instance generator · Tests", tags: ["C++17", "Simulated annealing", "Optimization"], url: "https://github.com/AlteaMaastricht/consultancy-routing-optimizer", art: "route" },
-  { n: "03", type: "MACHINE LEARNING / API", title: "Market Anomaly Detector", desc: "A FastAPI service that flags unusual daily market behaviour using engineered time-series features and an Isolation Forest / Elliptic Envelope ensemble.", note: "Real-market performance has not been established.", tags: ["Python", "scikit-learn", "FastAPI", "WebSockets"], url: "https://github.com/AlteaMaastricht/market-anomaly-detector", art: "market" },
-  { n: "04", type: "RESEARCH / EXPLAINABLE AI", title: "Asymmetric Feature Interactions", desc: "Bachelor thesis research into directional feature interactions in neural networks, comparing gradient-based measures, causal-graph approaches and DAG-ordered Shapley methods.", note: "Methodological limitations · Evaluation design", tags: ["PyTorch", "SHAP", "NOTEARS", "PCMCI"], url: "https://github.com/AlteaMaastricht/asymmetric-feature-interactions", art: "research" },
-  { n: "05", type: "AI / SEARCH ALGORITHMS", title: "Catchup Game-Playing Engine", desc: "A C++ game-playing engine using negamax alpha-beta search, iterative deepening, transposition tables and move-ordering heuristics.", note: "Python interface · Tests and benchmarks", tags: ["C++17", "Alpha-beta", "Search"], url: "https://github.com/AlteaMaastricht/catchup-ai-engine", art: "engine" },
-  { n: "06", type: "OPERATIONS RESEARCH / NETWORKS", title: "Last-Mile Delivery Network", desc: "A consulting case redesigning a parcel-delivery network in Maastricht, optimizing service-point and parcel-locker locations using network analysis and mathematical optimization.", note: "Scenario evaluation · Spatial network modelling", tags: ["Python", "NetworkX", "OR-Tools", "GIS"], url: "https://github.com/AlteaMaastricht/maastricht-service-point-optimization", art: "map" },
+  { n: "01", type: "APPLIED AI / AGENTIC WORKFLOW", title: "SuitBid", desc: "Built to help bid teams decide which public tenders are worth their time. It screens Dutch and English tenders, extracts the requirements, matches them to company evidence and drafts a cited bid/no-bid memo for a person to approve.", note: "Prototype · 99.6% of 465 citations verified · Not yet at its release bar", tags: ["Python", "LLM agents", "FastAPI", "Evaluation"], url: "https://tenders.02one.work/", source: "https://github.com/AlteaMaastricht/tender-copilot", art: "suit" },
+  { n: "02", type: "OPTIMIZATION / C++", title: "Consultancy Routing Optimizer", desc: "Decides which jobs are worth accepting and who should do them. A multithreaded C++17 simulated-annealing solver routes 20 consultants across about 1,200 candidate orders, weighing revenue against labour cost.", note: "Feasibility validation · Synthetic instance generator · Tests", tags: ["C++17", "Simulated annealing", "Optimization"], url: "https://github.com/AlteaMaastricht/consultancy-routing-optimizer", art: "route" },
+  { n: "03", type: "MACHINE LEARNING / API", title: "Market Anomaly Detector", desc: "Points you to the unusual days instead of every row of data. A FastAPI service flags them in daily market data, using engineered time-series features and an Isolation Forest / Elliptic Envelope ensemble.", note: "Real-market performance has not been established.", tags: ["Python", "scikit-learn", "FastAPI", "WebSockets"], url: "https://github.com/AlteaMaastricht/market-anomaly-detector", art: "market" },
+  { n: "04", type: "RESEARCH / EXPLAINABLE AI", title: "Asymmetric Feature Interactions", desc: "Looks at how one input changes the influence of another inside a neural network. Bachelor thesis research comparing gradient-based measures, causal-graph approaches and DAG-ordered Shapley methods.", note: "Methodological limitations · Evaluation design", tags: ["PyTorch", "SHAP", "NOTEARS", "PCMCI"], url: "https://github.com/AlteaMaastricht/asymmetric-feature-interactions", art: "research" },
+  { n: "05", type: "AI / SEARCH ALGORITHMS", title: "Catchup Game-Playing Engine", desc: "Picks its move against the clock in a board game where an early turn can have thousands of options. A C++ engine using negamax alpha-beta search, iterative deepening, transposition tables and move-ordering heuristics.", note: "Python interface · Tests and benchmarks", tags: ["C++17", "Alpha-beta", "Search"], url: "https://github.com/AlteaMaastricht/catchup-ai-engine", art: "engine" },
+  { n: "06", type: "OPERATIONS RESEARCH / NETWORKS", title: "Last-Mile Delivery Network", desc: "Works out where parcel service points and lockers should go to keep delivery costs down. My part of a university consulting case on a parcel network in Maastricht, using network analysis and mathematical optimization.", note: "Scenario evaluation · Spatial network modelling", tags: ["Python", "NetworkX", "OR-Tools", "GIS"], url: "https://github.com/AlteaMaastricht/maastricht-service-point-optimization", art: "map" },
 ];
 const chapters = [
-  { n: "01", label: "ZERO", title: <>Everything<br />starts somewhere.</>, copy: "A clear question. A real constraint. A problem worth solving. Every useful system starts at zero." },
-  { n: "02", label: "DECONSTRUCT / STRUCTURE", title: <>Break it down.<br />Build the pattern.</>, copy: "Separate a complex problem into its parts. Reveal the relationships, then shape them into a clear, connected structure." },
-  { n: "03", label: "ONE", title: <>From zero<br />to one<span className="accent">.</span></>, copy: "Not another concept deck. A working product: tested, useful and ready to evolve. The point is not to describe the possible. It is to build it." },
+  { n: "01", label: "ZERO", title: <>Everything<br />starts somewhere.</>, copy: "Pick one task that costs too much time. Write down what comes in, who handles it and what gets decided." },
+  { n: "02", label: "DECONSTRUCT / STRUCTURE", title: <>Break it down.<br />Build the pattern.</>, copy: "Separate the steps that follow rules from the ones that need judgement. Rules become code, AI handles the reading, and a person keeps the final say." },
+  { n: "03", label: "ONE", title: <>From zero<br />to one<span className="accent">.</span></>, copy: "A working product, not another concept deck. You see what it gets right, what it misses and what it costs to run, then decide if it goes further." },
 ];
+
+/* Prefilled so the first email only needs three short answers. */
+const CONTACT_HREF = `mailto:arthur.altea@gmail.com?subject=${encodeURIComponent("A workflow to look at")}&body=${encodeURIComponent("What comes in:\r\n\r\nWho handles it:\r\n\r\nWhat gets decided:\r\n")}`;
 
 /* The page palette. Keep in sync with the theme set in globals.css. */
 const THEMES = {
@@ -35,7 +38,7 @@ const MAP_NODES: [number, number, number][] = [[64, 70, 4], [128, 48, 3], [196, 
 const MAP_EDGES: [number, number][] = [[0, 1], [1, 2], [2, 3], [3, 4], [2, 6], [6, 7], [7, 9], [6, 8], [8, 9], [8, 10], [10, 13], [5, 10], [3, 5], [5, 11], [4, 11], [12, 6], [12, 1], [9, 13]];
 
 function Art({ kind }: { kind: string }) {
-  if (kind === "suit") return <div className="art suit-art"><div className="window"><div className="window-bar"><i /><i /><i /><span>SUITBID / TENDER ANALYSIS</span></div><div className="doc"><small>TENDER / NL-2026-041</small><b>Framework agreement</b><i /><i /><i /><div className="match"><span>REQUIREMENT MATCH</span><strong>86%</strong></div><div className="bar"><i data-grow /></div></div><div className="side"><small>AI ANALYSIS</small><b>12</b><span>Requirements found</span><b>08</b><span>Evidence matched</span><em>REVIEW REQUIRED</em></div></div></div>;
+  if (kind === "suit") return <div className="art suit-art"><div className="window"><div className="window-bar"><i /><i /><i /><span>SUITBID / EXAMPLE SCREEN</span></div><div className="doc"><small>TENDER / NL-2026-041</small><b>Framework agreement</b><i /><i /><i /><div className="match"><span>REQUIREMENT MATCH</span><strong>86%</strong></div><div className="bar"><i data-grow /></div></div><div className="side"><small>AI ANALYSIS</small><b>12</b><span>Requirements found</span><b>08</b><span>Evidence matched</span><em>REVIEW REQUIRED</em></div></div></div>;
   if (kind === "route") return <div className="art route-art"><svg viewBox="0 0 520 260" aria-hidden="true"><g className="grid-lines">{Array.from({ length: 8 }, (_, i) => <path key={i} d={`M0 ${i * 37 + 8}H520`} />)}</g><path className="route-line muted-line" d="M58 198L135 88L220 156L310 54L455 125" /><path className="route-line" data-draw pathLength={1} d="M58 198L135 88L220 156L310 54L455 125" />{[[58, 198], [135, 88], [220, 156], [310, 54], [455, 125]].map(([x, y], i) => <circle key={i} data-pop cx={x} cy={y} r={i === 0 || i === 4 ? 8 : 5} />)}</svg><small>OPTIMIZATION / ROUTE 004</small></div>;
   if (kind === "map") return <div className="art route-art map"><svg viewBox="0 0 520 260" aria-hidden="true"><path className="river" d="M232 -10C252 40 214 92 246 140S286 210 262 270" /><g className="map-edges">{MAP_EDGES.map(([a, b], i) => <path key={i} data-draw pathLength={1} d={`M${MAP_NODES[a][0]} ${MAP_NODES[a][1]}L${MAP_NODES[b][0]} ${MAP_NODES[b][1]}`} />)}</g>{MAP_NODES.map(([x, y, r], i) => <circle key={i} data-pop className={r > 5 ? "hub" : undefined} cx={x} cy={y} r={r} />)}</svg><small>NETWORK / MAASTRICHT</small></div>;
   if (kind === "market") return <div className="art market-art"><div><small>MARKET SIGNAL / 24H</small><b>ANOMALY DETECTED</b></div><svg viewBox="0 0 520 240" preserveAspectRatio="none" aria-hidden="true"><path className="market-area" d="M0 165L32 151L65 158L96 132L128 142L160 115L193 128L224 104L256 115L288 80L320 96L352 40L384 88L416 105L448 65L480 79L520 48V240H0Z" /><path className="market-line" data-draw pathLength={1} d="M0 165L32 151L65 158L96 132L128 142L160 115L193 128L224 104L256 115L288 80L320 96L352 40L384 88L416 105L448 65L480 79L520 48" /></svg><span className="market-dot" data-pop /></div>;
@@ -243,10 +246,10 @@ export default function SiteExperience() {
         <div className="hero-bg" aria-hidden="true"><div className="hero-scene-wrap"><HeroScene reduced={reduced} /></div><div className="hero-fade" /></div>
         <div className="container hero-inner">
           <div className="hero-main">
-            <div className="hero-kicker" data-intro><span className="status-pip" /> Applied AI and Data-Driven Decision</div>
+            <div className="hero-kicker" data-intro><span className="status-pip" /> Applied AI for data-driven decisions</div>
             <h1 className="hero-title"><span className="hero-line"><span className="hero-line-inner">FROM ZERO</span></span><span className="hero-line hero-line-two"><span className="hero-line-inner">TO <i>ONE</i><b>.</b></span><span className="hero-underline" aria-hidden="true" /></span></h1>
-            <p className="hero-copy" data-intro>We turn complex problems into <em>intelligent products.</em></p>
-            <div className="hero-actions" data-intro><a className="button button-primary" href="#work">Explore selected work <ArrowDown size={16} /></a><a className="button button-outline" href="#contact">Start a conversation <ArrowUpRight size={16} /></a></div>
+            <p className="hero-copy" data-intro>I turn slow manual work and hard decisions into <em>software you can check.</em></p>
+            <div className="hero-actions" data-intro><a className="button button-primary" href="#work">Explore selected work <ArrowDown size={16} /></a><a className="button button-outline" href="#contact">Describe your workflow <ArrowUpRight size={16} /></a></div>
           </div>
         </div>
         <div className="container"><div className="hero-footer" data-intro><span>SCROLL TO EXPLORE <ArrowDown size={13} /></span></div></div>
@@ -257,7 +260,7 @@ export default function SiteExperience() {
           <SectionIndex left="01 / THE POINT OF VIEW" right="THINK CLEAR. BUILD REAL." />
           <div className="manifesto-grid">
             <h2 className="display" data-split>Ideas are easy.<br /><span>Making them work</span><br />is the work<span className="accent">.</span></h2>
-            <div className="manifesto-copy" data-fade><span className="micro-label">THE 02/ONE MINDSET</span><p>We move from ambiguous problems to working systems through clear thinking, rapid experimentation and careful engineering.</p><p>Not technology for its own sake. Practical intelligence, built around the problem it needs to solve.</p><a className="text-arrow" href="#principle">See how we think <ArrowDown size={15} /></a></div>
+            <div className="manifesto-copy" data-fade><span className="micro-label">THE 02/ONE MINDSET</span><p>Manual work rarely shows up as a cost. It shows up as a tender nobody had time to read, or a specialist copying requirements into a spreadsheet.</p><p>I start with that problem, not with the technology. We agree what a good result looks like, I build a small working version, and we test it before anyone relies on it.</p><a className="text-arrow" href="#principle">See how I work <ArrowDown size={15} /></a></div>
           </div>
           <div className="manifesto-foot" data-rules><span>01 — UNDERSTAND THE PROBLEM</span><span>02 — ENGINEER THE SOLUTION</span><span>03 — PROVE IT WORKS</span></div>
         </div>
@@ -266,7 +269,7 @@ export default function SiteExperience() {
       <section id="principle" className="principle" data-theme="light">
         <div className="container principle-head">
           <div><span className="section-eyebrow" data-fade>02 / THE 02—ONE PRINCIPLE</span><h2 className="display" data-split>From a thought<br />to something real<span className="accent">.</span></h2></div>
-          <p data-fade>Follow the transformation. One point becomes a structure. A structure becomes a system. A system becomes a product.</p>
+          <p data-fade>Every project follows the same three steps: define the problem, break it into parts, then build something people can use.</p>
         </div>
         <div ref={story} className="story">
           <div className="story-stage">
@@ -287,7 +290,7 @@ export default function SiteExperience() {
       <section id="work" className="work section" data-theme="light">
         <div className="container">
           <SectionIndex left="03 / SELECTED WORK" right="BUILT, TESTED, ITERATED." />
-          <div className="work-heading"><h2 className="display" data-split>Proof of work<span className="accent">.</span></h2><p data-fade>A selection of independent and academic projects. Clear problem definitions, measurable behaviour and software that can be tested.</p></div>
+          <div className="work-heading"><h2 className="display" data-split>Proof of work<span className="accent">.</span></h2><p data-fade>Independent and academic projects with public code, so you can see how each one works and where it falls short.</p></div>
           <div className="project-grid">{projects.map((p) => <article className="project-card" key={p.n} data-card>
             <a className="project-main-link" href={p.url} target="_blank" rel="noreferrer" aria-label={`Open ${p.title}`}>
               <div className="project-visual"><div className="project-visual-inner"><Art kind={p.art} /></div><span className="project-open"><ArrowUpRight size={18} /></span></div>
@@ -303,26 +306,26 @@ export default function SiteExperience() {
           <SectionIndex left="04 / ABOUT & TOOLKIT" right="BUSINESS ANALYTICS × APPLIED AI" />
           <div className="about-grid">
             <div className="about-title"><h2 className="display" data-split>Analytical<br />thinking.<br /><em>Practical</em><br />building<span className="accent">.</span></h2></div>
-            <div className="about-content" data-fade><p className="about-lead">I build at the intersection of applied AI, data and business problem-solving.</p><p>My background is in Business Analytics. I enjoy taking an ambiguous business or operational problem, understanding the data and constraints, and turning it into something that works.</p><p>My projects span LLM-powered workflows, machine learning, explainability, search algorithms and operations research. I care about more than a convincing demo: I make assumptions explicit, validate outputs and understand where a system fails.</p>
+            <div className="about-content" data-fade><p className="about-lead">I work between the business problem and the code, across applied AI, data and optimization.</p><p>My background is in Business Analytics. I start with how the work gets done today, including the data, the constraints and the people who decide, and then build something that fits. You talk directly to the person who writes the code.</p><p>My projects span LLM-powered workflows, machine learning, explainability, search algorithms and operations research. A convincing demo is not enough: I make assumptions explicit, test the output and find out where a system fails, so you know before you depend on it.</p>
               <div className="about-facts"><div><span>LANGUAGES</span><b>Spanish · Dutch · English</b></div></div>
             </div>
           </div>
           <div className="toolkit-grid" data-rules>
-            <div><span className="toolkit-number">01</span><h3>AI</h3><p>LLM applications · Agent workflows · Explainable AI</p></div>
-            <div><span className="toolkit-number">02</span><h3>Software</h3><p>Python · C++ · FastAPI</p></div>
-            <div><span className="toolkit-number">03</span><h3>Data-analytics</h3><p>SQL · PyTorch · NumPy</p></div>
-            <div><span className="toolkit-number">04</span><h3>Optimization</h3><p>PuLP · NetworkX · MILP</p></div>
+            <div><span className="toolkit-number">01</span><h3>AI</h3><p>Reading documents and drafting cited answers.<br />LLM applications · Agent workflows · Explainable AI</p></div>
+            <div><span className="toolkit-number">02</span><h3>Software</h3><p>Turning a tested idea into a tool people can use.<br />Python · C++ · FastAPI</p></div>
+            <div><span className="toolkit-number">03</span><h3>Data analytics</h3><p>Finding patterns and exceptions in your data.<br />SQL · PyTorch · NumPy</p></div>
+            <div><span className="toolkit-number">04</span><h3>Optimization</h3><p>Planning people, routes and locations within your limits.<br />PuLP · NetworkX · MILP</p></div>
           </div>
         </div>
       </section>
 
       <section id="contact" className="contact" data-theme="light">
         <div className="container contact-inner">
-          <SectionIndex left="05 / CONTACT" right="LET&apos;S BUILD SOMETHING USEFUL." />
+          <SectionIndex left="05 / CONTACT" right="THREE LINES ARE ENOUGH TO START." />
           <div className="contact-grid">
-            <h2 className="contact-title" data-split>Want to find a solution for workflow automations and data-driven decisions<span className="accent">?</span></h2>
+            <h2 className="contact-title" data-split>Which workflow or decision would you fix first<span className="accent">?</span></h2>
             <div className="contact-links">
-              <a className="is-primary" href="mailto:arthur.altea@gmail.com">Email <ArrowUpRight /></a>
+              <a className="is-primary" href={CONTACT_HREF}>Email <ArrowUpRight /></a>
               <a href="https://www.linkedin.com/in/arthur-maars/" target="_blank" rel="noopener noreferrer"><Linkedin /> LinkedIn <ArrowUpRight /></a>
               <a href="https://github.com/AlteaMaastricht" target="_blank" rel="noopener noreferrer"><Github /> GitHub <ArrowUpRight /></a>
               <a href="https://tenders.02one.work/" target="_blank" rel="noopener noreferrer">SuitBid <ArrowUpRight /></a>
