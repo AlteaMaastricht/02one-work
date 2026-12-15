@@ -122,7 +122,7 @@ export default function SiteExperience() {
       const intro = node.querySelectorAll("[data-intro]");
       const html = document.documentElement;
       const loader = node.querySelector<HTMLElement>(".loader");
-      const letters = loader ? loader.querySelectorAll(".loader-word span") : [];
+      const letters = loader ? loader.querySelectorAll(".loader-letter") : [];
       /* Fade the canvas in at its native size, keeping its pixels sharp. */
       gsap.set(".hero-bg", { autoAlpha: 0 });
       gsap.set(lines, { autoAlpha: 0, y: 32, filter: "blur(24px)" });
@@ -136,13 +136,14 @@ export default function SiteExperience() {
 
       const tl = gsap.timeline({ delay: 0.05, defaults: { ease: "expo.out" } });
       let reveal = 0.15;
-      /* Loading: the mark comes into focus letter by letter, then the paper lifts away. */
+      /* Loading: the domain resolves, work is selected in amber, then the paper lifts away. */
       if (loader && letters.length) {
-        tl.to(letters, { autoAlpha: 1, y: 0, filter: "blur(0px)", duration: 0.7, stagger: 0.05 }, 0)
-          .to(letters, { autoAlpha: 0, filter: "blur(24px)", duration: 0.5, stagger: 0.06, ease: "power2.in" }, 0.85)
-          .to(".loader-panel", { scaleY: 0, duration: 0.85, ease: "expo.inOut" }, 1.0)
-          .call(() => { loader.classList.remove("is-running"); }, [], 1.9);
-        reveal = 1.15;
+        tl.to(letters, { autoAlpha: 1, y: 0, filter: "blur(0px)", duration: 0.6, stagger: 0.03 }, 0)
+          .fromTo(".loader-work", { "--highlight": 0 }, { "--highlight": 1, duration: 0.45, ease: "power2.inOut" }, 0.95)
+          .to(".loader-word", { autoAlpha: 0, filter: "blur(24px)", duration: 0.4, ease: "power2.in" }, 1.7)
+          .to(".loader-panel", { scaleY: 0, duration: 0.85, ease: "expo.inOut" }, 1.85)
+          .call(() => { loader.classList.remove("is-running"); }, [], 2.75);
+        reveal = 2.0;
       }
       tl.call(() => { html.classList.remove("is-loading"); lenis?.start(); }, [], reveal)
         .to(".hero-bg", { autoAlpha: 1, duration: 1.2, ease: "power2.out", clearProps: "opacity,visibility" }, reveal - 0.1)
@@ -229,7 +230,13 @@ export default function SiteExperience() {
   const navStyle = (i: number) => ({ "--i": i } as CSSProperties);
 
   return <div ref={root} className="site-shell">
-    <div className="loader" aria-hidden="true"><div className="loader-panel" /><div className="loader-word">{["0", "2", "/", "O", "N", "E"].map((ch, i) => <span key={i} className={ch === "/" ? "slash" : undefined}>{ch}</span>)}</div></div>
+    <div className="loader" aria-hidden="true">
+      <div className="loader-panel" />
+      <div className="loader-word">
+        {Array.from("02/ONE.").map((ch, i) => <span key={i} className={`loader-letter${ch === "/" ? " slash" : ""}`}>{ch}</span>)}
+        <span className="loader-work">{Array.from("work").map((ch, i) => <span key={i} className="loader-letter">{ch}</span>)}</span>
+      </div>
+    </div>
     <a className="skip-link" href="#main">Skip to content</a>
     <header ref={header} className="site-header" data-theme="light">
       <div className="container header-inner">
