@@ -27,7 +27,7 @@ small:after{content:"";width:46px;height:2px;background:var(--accent)}
 p{font:16px/1.5 Arial;margin:0;color:#52524c}
 figure{position:sticky;top:0;height:100svh;margin:0;pointer-events:none}
 figure{
-  background: radial-gradient(ellipse at 57% 40%, #351a38, transparent 64%), #100c17;
+  background: radial-gradient(ellipse at 57% 40%, #e9ddcf, transparent 64%), #f5f4f0;
   -webkit-mask-image: linear-gradient(90deg, transparent, #000 14%);
   mask-image: linear-gradient(90deg, transparent, #000 14%);
 }
@@ -60,6 +60,9 @@ a[aria-current]:before{background:var(--accent)}
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.181.0/build/three.module.js';
 
 // Inlined from lib/dimensions-scene.js for standalone use.
+// The standalone prototype inlines this engine so it can be opened as a single file.
+// The standalone prototype inlines this engine so it can be opened as a single file.
+// The standalone prototype inlines this engine so it can be opened as a single file.
 function createDimensions(THREE) {
   const { Vector2, Vector3, Color, MathUtils } = THREE;
   const { damp, lerp, smoothstep } = MathUtils;
@@ -71,16 +74,15 @@ function createDimensions(THREE) {
   const centroid = ([a, b, c]) => a.clone().add(b).add(c).divideScalar(3);
   // A closed, triangular-section lantern wraps around the opening of the zero.
   const halo = [];
-  const sections = 10;
-  const profile = [[1.27, 0], [0.69, 0.43], [0.69, -0.43]];
+  const sections = 20;
+  const profile = [[1.26, 0], [0.67, 0.43], [0.67, -0.43]];
   function rim(i, side) {
     const angle = (i + 0.5) * tau / sections;
     const [radius, depth] = profile[side];
-    const ridge = (i % 2 === 0 ? 1 : -1) * (side === 0 ? 0.09 : 0.04);
     return new Vector3(
-      (radius + ridge) * Math.cos(angle),
-      (radius + ridge * 0.55) * Math.sin(angle) * 1.47,
-      depth * (i % 2 === 0 ? 1.15 : 0.91),
+      radius * Math.cos(angle),
+      radius * Math.sin(angle),
+      depth,
     );
   }
   for (let i = 0; i < sections; i++) {
@@ -136,12 +138,23 @@ function createDimensions(THREE) {
     }
   });
 
+  // The rounder zero has twice as many panels. Match that count in the other
+  // forms so every face still has a continuous path through the morph.
+  function splitPanels(form) {
+    return form.flatMap(([a, b, c]) => {
+      const middle = a.clone().add(b).multiplyScalar(0.5);
+      return [[a, middle, c], [middle, b, c]];
+    });
+  }
+  const crystalPanels = splitPanels(crystal);
+  const columnPanels = splitPanels(column);
+
   // Keep corresponding panels in the same vertical and angular neighborhoods.
   const rank = tri => {
     const p = centroid(tri);
     return Math.round(p.y * 3) * tau + Math.atan2(p.z, p.x);
   };
-  for (const form of [halo, crystal, column]) form.sort((a, b) => rank(a) - rank(b));
+  for (const form of [halo, crystalPanels, columnPanels]) form.sort((a, b) => rank(a) - rank(b));
 
   // Pattern coordinates are barycentric, so all the engraving follows the morph.
   const paths = [];
@@ -175,12 +188,13 @@ function createDimensions(THREE) {
     return geometry;
   }
 
-  const filament = buffer(crystal.length * paths.length);
-  const projection = buffer(crystal.length * paths.length);
+  const filament = buffer(crystalPanels.length * paths.length);
+  const projection = buffer(crystalPanels.length * paths.length);
   const particles = buffer(520);
   const emitters = buffer(5);
-  const gold = new Color(0xffa63c), pink = new Color(0xfa389b), violet = new Color(0x9c91ff);
-  const softWhite = new Color(0xffdfbd);
+  const gold = new Color(0x85551f), pink = new Color(0x9c4268), violet = new Color(0x514d83);
+  const warmHighlight = new Color(0xc47d45);
+  const shadow = new Color(0x916650), shadowViolet = new Color(0xa07780);
   const floorY = -1.96;
   function material(points, opacity, bloom = false) {
     return new THREE.ShaderMaterial({
@@ -210,20 +224,20 @@ function createDimensions(THREE) {
           float band = smoothstep(-1.55, 1.65, location.y + location.x * .57);
           float pulse = pow(.5 + .5 * sin(location.y * 7. - location.x * 4. - time * 2.4), 13.);
           vec3 ink = mix(low, high, band);
-          ink = mix(ink, vec3(1., .83, .71), pulse * .56);
+          ink = mix(ink, vec3(1., .83, .71), pulse * .28);
           float alpha = intensity * opacity;
           ${points ? "float r = length(gl_PointCoord - .5) * 2.; alpha *= exp(-5. * r * r) * (1. - smoothstep(.78, 1., r));" : ""}
           gl_FragColor = vec4(ink, alpha);
           #include <colorspace_fragment>
         }
       `,
-      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+      transparent: true, depthWrite: false, blending: bloom ? THREE.AdditiveBlending : THREE.NormalBlending,
     });
   }
-  const strands = material(false, 0.91);
-  const cast = material(false, 0.43);
-  const nodes = material(true, 0.92);
-  const bloom = material(true, 0.23, true);
+  const strands = material(false, 0.87);
+  const cast = material(false, 0.16);
+  const nodes = material(true, 0.78);
+  const bloom = material(true, 0.12, true);
 
   function attach(parent, object) {
     object.frustumCulled = false;
@@ -236,35 +250,38 @@ function createDimensions(THREE) {
 
   const groundGeometry = new THREE.PlaneGeometry(10, 10);
   const groundLight = new THREE.ShaderMaterial({
-    uniforms: { tint: { value: gold.clone() }, power: { value: 0 } },
+    uniforms: { tint: { value: shadow.clone() }, glow: { value: warmHighlight.clone() }, power: { value: 0 } },
     vertexShader: `
       varying vec2 st;
       void main() { st = uv - .5; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }
     `,
     fragmentShader: `
-      uniform vec3 tint;
+      uniform vec3 tint, glow;
       uniform float power;
       varying vec2 st;
       void main() {
-        float radius = length(st);
-        float fade = exp(-18. * radius * radius) * (1. - smoothstep(.31, .5, radius));
-        vec2 grid = abs(fract(st * 34. - .5) - .5);
-        vec2 crosshair = 1. - smoothstep(vec2(0.), max(vec2(.008), fwidth(st * 34.)), grid);
-        gl_FragColor = vec4(tint, fade * power * (.21 + max(crosshair.x, crosshair.y) * .34));
+        vec2 ellipse = st * vec2(1., 1.45);
+        float pool = exp(-15. * dot(ellipse, ellipse));
+        float contact = exp(-68. * dot(ellipse, ellipse));
+        vec2 grid = abs(fract(st * 28. - .5) - .5);
+        vec2 lines = 1. - smoothstep(vec2(0.), max(vec2(.008), fwidth(st * 28.)), grid);
+        vec3 color = mix(glow, tint, .36 + .64 * contact);
+        float alpha = power * (pool * .16 + contact * .22 + max(lines.x, lines.y) * pool * .11);
+        gl_FragColor = vec4(color, alpha);
         #include <colorspace_fragment>
       }
     `,
-    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    transparent: true, depthWrite: false, blending: THREE.NormalBlending,
   });
   const floor = new THREE.Mesh(groundGeometry, groundLight);
   floor.rotation.x = -Math.PI / 2;
-  floor.position.set(0, floorY - 0.015, -0.32);
+  floor.position.set(0.24, floorY - 0.015, -0.32);
   root.add(floor);
 
   const values = [new Vector3(), new Vector3(), new Vector3()];
   const center = new Vector3(), vertex = new Vector3(), world = new Vector3();
-  const emitter = new Vector3(0.04, 0.22, 0);
-  const motion = crystal.map((face, i) => ({
+  const emitter = new Vector3(-2.8, 5.2, 3.5);
+  const motion = crystalPanels.map((face, i) => ({
     axis: face[1].clone().sub(face[0]).normalize(),
     direction: centroid(face).normalize(),
     delay: (i % 11) * 0.003,
@@ -284,29 +301,30 @@ function createDimensions(THREE) {
     const scale = Math.min(width / 5.3, height / 5.05);
     root.scale.setScalar(scale);
     root.position.y = scale * 0.13;
-    sculpture.rotation.set(-0.09 + py * 0.15 + middle * 0.20, -0.29 + px * 0.29 + middle * (0.38 * Math.sin(clock * 0.47) + (p - 0.5) * 1.55), -0.12 + 0.17 * resolve);
+    sculpture.rotation.set(-0.09 + py * 0.15 + middle * 0.20, -0.15 + px * 0.29 + 0.32 * Math.sin(clock * 0.52) + middle * (0.38 * Math.sin(clock * 0.47) + (p - 0.5) * 1.55), -0.04 + 0.09 * resolve);
     sculpture.updateMatrix();
 
     const blush = 0.72 + middle * 0.21;
     for (const shader of [strands, cast, nodes, bloom]) {
       shader.uniforms.low.value.copy(gold).lerp(pink, 0.29 + middle * 0.16);
-      shader.uniforms.high.value.copy(softWhite).lerp(pink, blush).lerp(violet, resolve * 0.26);
+      shader.uniforms.high.value.copy(warmHighlight).lerp(pink, blush).lerp(violet, resolve * 0.26);
       shader.uniforms.time.value = clock;
       shader.uniforms.pixels.value = Math.min(pixelRatio, 2);
     }
-    groundLight.uniforms.tint.value.copy(gold).lerp(pink, 0.56 + middle * 0.22).lerp(violet, resolve * 0.21);
-    groundLight.uniforms.power.value = 0.24 + 0.21 * middle + 0.11 * pulse;
+    cast.uniforms.low.value.copy(shadow);
+    cast.uniforms.high.value.copy(shadowViolet);
+    groundLight.uniforms.power.value = 0.74 + 0.14 * middle + 0.07 * pulse;
 
     const wire = filament.getAttribute("position"), energy = filament.getAttribute("aEnergy");
     const footprint = projection.getAttribute("position"), reflected = projection.getAttribute("aEnergy");
-    for (let i = 0; i < crystal.length; i++) {
+    for (let i = 0; i < crystalPanels.length; i++) {
       const { axis, direction, delay } = motion[i];
       const unfold = smoothstep(p - delay, 0.30, 0.49);
       const assemble = smoothstep(p - delay, 0.66, 0.94);
       const separation = 0.63 * Math.sin(Math.PI * unfold) + 0.79 * Math.sin(Math.PI * assemble);
       center.set(0, 0, 0);
       values.forEach((v, j) => {
-        v.copy(halo[i][j]).lerp(crystal[i][j], unfold).lerp(column[i][j], assemble);
+        v.copy(halo[i][j]).lerp(crystalPanels[i][j], unfold).lerp(columnPanels[i][j], assemble);
         center.addScaledVector(v, 1 / 3);
       });
       values.forEach(v => v.sub(center).applyAxisAngle(axis, separation * (i % 2 ? 1 : -1)).add(center).addScaledVector(direction, separation));
@@ -321,11 +339,11 @@ function createDimensions(THREE) {
           energy.setX(index + end, brightness * (0.76 + 0.24 * pulse));
           world.copy(vertex).applyMatrix4(sculpture.matrix);
           const distance = (floorY - emitter.y) / Math.min(-0.015, world.y - emitter.y);
-          const reach = Math.min(distance, 3.9);
-          visibility = Math.min(visibility, 1 - smoothstep(distance, 2.6, 3.85));
+          const reach = Math.min(distance, 2.8);
+          visibility = Math.min(visibility, 1 - smoothstep(distance, 1.15, 2.35));
           footprint.setXYZ(index + end, lerp(emitter.x, world.x, reach), floorY, lerp(emitter.z, world.z, reach));
         }
-        const strength = visibility * paths[j].brightness * (0.79 + middle * 0.21);
+        const strength = visibility * paths[j].brightness * (0.54 + middle * 0.16);
         reflected.setX(index, strength);
         reflected.setX(index + 1, strength);
       }
