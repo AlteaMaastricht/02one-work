@@ -74,7 +74,7 @@ p { text-wrap: pretty; }
 .header-note, .micro-label, .hero-kicker, .hero-footer,
 .section-index, .section-eyebrow, .manifesto-foot, .chapter-meta, .chapter-foot, .scene-topline, .scene-bottomline,
 .project-meta, .project-detail, .project-tags, .project-source, .about-facts span, .toolkit-number,
-.site-footer, .button, .text-arrow, .principle-outro > a, .art small {
+.footer-inner > span, .footer-inner > a:last-child, .button, .text-arrow, .principle-outro > a, .art small {
   font-family: var(--mono); font-size: var(--t-label); font-weight: 400; line-height: 1.45;
   letter-spacing: 0.06em; text-transform: uppercase; font-variant-numeric: tabular-nums;
 }
@@ -392,7 +392,7 @@ html.is-loading { overflow: hidden; }
 
 .site-footer { color: var(--dim); }
 .footer-inner { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding-block: 28px 32px; border-top: 1px solid var(--rule); }
-.site-footer .brand { color: var(--fg); font-size: 18px; }
+.site-footer .brand { color: var(--fg); }
 .site-footer .footer-inner > a:last-child { color: var(--fg); }
 
 /* =========================================== controls ========================================= */
