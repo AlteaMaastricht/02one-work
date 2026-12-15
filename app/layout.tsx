@@ -28,8 +28,8 @@ export const metadata: Metadata = {
 };
 export const viewport: Viewport = { themeColor: "#f5f4f0", colorScheme: "light" };
 
-/* Enables the original intro choreography before first paint and fails open if JS stalls. */
-const bootScript = `(function(d,w){var e=d.documentElement;e.classList.add('js');if(w.matchMedia&&w.matchMedia('(prefers-reduced-motion: reduce)').matches)return;e.classList.add('motion');setTimeout(function(){if(!w.__introStarted)e.classList.remove('motion')},4000)})(document,window)`;
+/* CSS runs the entrance from first paint, even if hydration is delayed. */
+const bootScript = `if(matchMedia('(prefers-reduced-motion: no-preference)').matches)document.documentElement.classList.add('motion')`;
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (

@@ -4,13 +4,10 @@ import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import { ArrowDown, ArrowUpRight, Github, Linkedin, Menu, X } from "lucide-react";
-import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { SplitText } from "gsap/SplitText";
-import Lenis from "lenis";
+import type Lenis from "lenis";
+import HeroScene from "./hero-scene";
 
 const ZeroOneScene = dynamic(() => import("./zero-one-scene"), { ssr: false });
-const HeroScene = dynamic(() => import("./hero-scene"), { ssr: false });
 
 const projects = [
   { n: "01", type: "APPLIED AI / AGENTIC WORKFLOW", title: "SuitBid", desc: "Built to help bid teams decide which public tenders are worth their time. It screens Dutch and English tenders, extracts the requirements, matches them to company evidence and drafts a cited bid/no-bid memo for a person to approve.", note: "Prototype · 99.6% of 465 citations verified · Not yet at its release bar", tags: ["Python", "LLM agents", "FastAPI", "Evaluation"], url: "https://tenders.02one.work/", source: "https://github.com/AlteaMaastricht/tender-copilot", art: "suit" },
@@ -28,11 +25,6 @@ const chapters = [
 
 /* Prefilled so the first email only needs three short answers. */
 const CONTACT_HREF = `mailto:arthur.altea@gmail.com?subject=${encodeURIComponent("A workflow to look at")}&body=${encodeURIComponent("What comes in:\r\n\r\nWho handles it:\r\n\r\nWhat gets decided:\r\n")}`;
-
-/* The page palette. Keep in sync with the theme set in globals.css. */
-const THEMES = {
-  light: { "--bg": "#f5f4f0", "--fg": "#111111", "--muted": "#57544e", "--dim": "#6f6b63", "--rule": "rgba(17,17,17,0.12)", "--accent": "#b86a00", "--btn-bg": "#111111", "--btn-fg": "#f5f4f0" },
-};
 
 const MAP_NODES: [number, number, number][] = [[64, 70, 4], [128, 48, 3], [196, 92, 7], [150, 150, 3], [86, 186, 4], [236, 200, 3], [300, 132, 7], [352, 70, 3], [404, 160, 4], [460, 96, 3], [382, 218, 7], [180, 226, 3], [262, 40, 3], [470, 210, 4]];
 const MAP_EDGES: [number, number][] = [[0, 1], [1, 2], [2, 3], [3, 4], [2, 6], [6, 7], [7, 9], [6, 8], [8, 9], [8, 10], [10, 13], [5, 10], [3, 5], [5, 11], [4, 11], [12, 6], [12, 1], [9, 13]];
@@ -53,6 +45,7 @@ function SectionIndex({ left = "", right }: { left?: string; right: string }) {
 export default function SiteExperience() {
   const [menu, setMenu] = useState(false);
   const [reduced, setReduced] = useState(false);
+  const [storyReady, setStoryReady] = useState(false);
   const progress = useRef(0);
   const story = useRef<HTMLDivElement>(null);
   const root = useRef<HTMLDivElement>(null);
@@ -61,161 +54,57 @@ export default function SiteExperience() {
   const menuRef = useRef(false);
 
   useEffect(() => {
-    gsap.registerPlugin(ScrollTrigger, SplitText);
-    ScrollTrigger.config({ ignoreMobileResize: true });
-    const node = root.current, head = header.current;
-    if (!node || !head) return;
+    const section = story.current;
+    if (!section) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      observer.disconnect();
+      setStoryReady(true);
+    }, { rootMargin: "800px 0px" });
+    observer.observe(section);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    const node = root.current, head = header.current, section = story.current;
+    if (!node || !head || !section) return;
     const isReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     setReduced(isReduced);
 
-    /* Smooth wheel scrolling on precise pointers only; touch keeps native momentum. */
-    let lenis: Lenis | null = null;
-    let tick: ((t: number) => void) | null = null;
-    if (!isReduced && window.matchMedia("(pointer: fine)").matches) {
-      lenis = new Lenis({ duration: 1.1, easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)), anchors: true, autoRaf: false });
-      lenis.on("scroll", ScrollTrigger.update);
-      tick = (t) => lenis!.raf(t * 1000);
-      gsap.ticker.add(tick);
-      gsap.ticker.lagSmoothing(0);
-      lenisRef.current = lenis;
+    // Prepare scrolling after the entrance, or immediately for a deep link or early scroll.
+    let cancelled = false;
+    let started = false;
+    let dispose: (() => void) | undefined;
+    const start = async () => {
+      if (started || cancelled) return;
+      started = true;
+      const { setupScroll } = await import("./scroll-motion");
+      if (cancelled) return;
+      const motion = setupScroll(node, head, section, progress, menuRef, isReduced);
+      lenisRef.current = motion.lenis;
+      dispose = motion.dispose;
+    };
+    const entrance = node.querySelector(".hero-underline")?.getAnimations?.()[0];
+    const finish = () => {
+      if (cancelled) return;
+      document.documentElement.classList.remove("motion");
+      start();
+    };
+    if (entrance) {
+      entrance.finished.then(finish, finish);
+      window.addEventListener("scroll", start, { once: true, passive: true });
+      if (window.scrollY || window.location.hash) start();
+    } else {
+      finish();
     }
 
-    const splits: SplitText[] = [];
-    const ctx = gsap.context(() => {
-      /* Header: compact background once scrolled, tucks away on scroll down, returns on scroll up. */
-      ScrollTrigger.create({
-        start: 0, end: "max",
-        onUpdate: (self) => {
-          const y = self.scroll();
-          head.classList.toggle("is-scrolled", y > 12);
-          if (menuRef.current) return;
-          head.classList.toggle("is-hidden", self.direction === 1 && y > window.innerHeight * 0.7);
-        },
-      });
-
-      /* Morph progress for the 0 → 1 field. */
-      const bar = node.querySelector<HTMLElement>(".scene-progress i");
-      /* State k is fully formed while chapter k sits in its reading position. */
-      /* Chapters start half a screen into the story, so the stage is locked before the first one reads. */
-      if (story.current) ScrollTrigger.create({
-        trigger: story.current, start: () => `top ${-0.2 * window.innerHeight}px`, end: () => `+=${2 * window.innerHeight}`, invalidateOnRefresh: true,
-        onUpdate: (self) => { progress.current = self.progress; if (bar) bar.style.transform = `scaleX(${self.progress})`; },
-        onRefresh: (self) => { progress.current = self.progress; if (bar) bar.style.transform = `scaleX(${self.progress})`; },
-      });
-
-      if (isReduced) {
-        /* No motion: sections keep their own static theme; the header follows the section beneath it. */
-        gsap.utils.toArray<HTMLElement>("section[data-theme]").forEach((sec) => ScrollTrigger.create({
-          trigger: sec, start: "top 40px", end: "bottom 40px",
-          onToggle: (self) => { if (self.isActive) head.dataset.theme = sec.dataset.theme; },
-        }));
-        return;
-      }
-
-      /* One palette from top to bottom: paper and ink, as on the front page. */
-      node.classList.add("flip-ready");
-      gsap.set(node, THEMES.light);
-
-      /* ---------- Hero: one orchestrated entrance. ---------- */
-      (window as unknown as { __introStarted?: boolean }).__introStarted = true;
-      const lines = node.querySelectorAll(".hero-line-inner");
-      const intro = node.querySelectorAll("[data-intro]");
-      const html = document.documentElement;
-      const loader = node.querySelector<HTMLElement>(".loader");
-      const letters = loader ? loader.querySelectorAll(".loader-letter") : [];
-      /* Fade the canvas in at its native size, keeping its pixels sharp. */
-      gsap.set(".hero-bg", { autoAlpha: 0 });
-      gsap.set(lines, { autoAlpha: 0, y: 32, filter: "blur(24px)" });
-      gsap.set(".hero-title", { visibility: "visible" });
-      gsap.set(intro, { autoAlpha: 0, y: 20, filter: "blur(16px)" });
-      gsap.set(head, { autoAlpha: 0, y: -12 });
-      loader?.classList.add("is-running");
-      html.classList.add("is-loading");
-      lenis?.stop();
-      html.classList.remove("motion");
-
-      const tl = gsap.timeline({ delay: 0.05, defaults: { ease: "expo.out" } });
-      let reveal = 0.15;
-      /* Loading: the domain resolves, work is selected in amber, then the paper lifts away. */
-      if (loader && letters.length) {
-        tl.to(letters, { autoAlpha: 1, y: 0, filter: "blur(0px)", duration: 0.6, stagger: 0.03 }, 0)
-          .fromTo(".loader-work", { "--highlight": 0 }, { "--highlight": 1, duration: 0.45, ease: "power2.inOut" }, 0.95)
-          .to(".loader-word", { autoAlpha: 0, filter: "blur(24px)", duration: 0.4, ease: "power2.in" }, 1.7)
-          .to(".loader-panel", { scaleY: 0, duration: 0.85, ease: "expo.inOut" }, 1.85)
-          .call(() => { loader.classList.remove("is-running"); }, [], 2.75);
-        reveal = 2.0;
-      }
-      tl.call(() => { html.classList.remove("is-loading"); lenis?.start(); }, [], reveal)
-        .to(".hero-bg", { autoAlpha: 1, duration: 1.2, ease: "power2.out", clearProps: "opacity,visibility" }, reveal - 0.1)
-        .to(lines, { autoAlpha: 1, y: 0, filter: "blur(0px)", duration: 1.1, stagger: 0.12, clearProps: "filter" }, reveal + 0.55)
-        .to(intro, { autoAlpha: 1, y: 0, filter: "blur(0px)", duration: 0.9, stagger: 0.07, clearProps: "filter" }, reveal + 0.8)
-        .to(head, { autoAlpha: 1, y: 0, duration: 0.9, clearProps: "transform,opacity,visibility" }, reveal + 0.85)
-        .fromTo(".hero-underline", { scaleX: 0 }, { scaleX: 1, duration: 1.0, ease: "expo.inOut" }, reveal + 1.05);
-
-      /* Hero text recedes as you leave it. */
-      gsap.to(".hero-inner", { yPercent: -10, ease: "none", scrollTrigger: { trigger: ".hero", start: "top top", end: "bottom top", scrub: true } });
-
-      /* ---------- Headlines: masked line rise. ---------- */
-      gsap.utils.toArray<HTMLElement>("[data-split]").forEach((el) => {
-        splits.push(SplitText.create(el, {
-          type: "lines", mask: "lines", linesClass: "split-line", autoSplit: true,
-          onSplit: (self) => gsap.from(self.lines, { yPercent: 115, duration: 1.3, ease: "expo.out", stagger: 0.09, scrollTrigger: { trigger: el, start: "top 86%", once: true } }),
-        }));
-      });
-
-      /* Rules draw, then their labels settle. */
-      gsap.utils.toArray<HTMLElement>("[data-index]").forEach((el) => {
-        gsap.timeline({ scrollTrigger: { trigger: el, start: "top 90%", once: true } })
-          .from(el.querySelector(".rule"), { scaleX: 0, duration: 1.5, ease: "expo.inOut" })
-          .from(el.querySelectorAll("span"), { autoAlpha: 0, duration: 0.8, stagger: 0.1, ease: "power2.out" }, 0.45);
-      });
-
-      gsap.utils.toArray<HTMLElement>("[data-fade]").forEach((el) => {
-        gsap.from(el, { autoAlpha: 0, y: 14, duration: 1.1, ease: "power3.out", scrollTrigger: { trigger: el, start: "top 88%", once: true } });
-      });
-
-      gsap.utils.toArray<HTMLElement>("[data-rules] > *").forEach((el, i) => {
-        gsap.from(el, { "--rule-scale": 0, autoAlpha: 0, duration: 1.2, delay: (i % 4) * 0.08, ease: "expo.out", scrollTrigger: { trigger: el, start: "top 90%", once: true } });
-      });
-
-      /* ---------- Chapters surface while they are being read. ---------- */
-      /* Each chapter holds a fixed reading position (CSS sticky) and crossfades with the next. */
-      const bodies = gsap.utils.toArray<HTMLElement>(".chapter-body");
-      bodies.forEach((body, i) => {
-        const last = i === bodies.length - 1;
-        gsap.timeline({ scrollTrigger: { trigger: body.parentElement, start: "top 88%", end: "bottom 88%", scrub: true } })
-          .fromTo(body, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.26, ease: "none" }, 0)
-          .to(body, { autoAlpha: last ? 1 : 0, duration: 0.12, ease: "none" }, 0.88);
-      });
-
-      /* ---------- Project cards: the screen opens, then the diagram draws itself. ---------- */
-      gsap.utils.toArray<HTMLElement>("[data-card]").forEach((card) => {
-        const tl = gsap.timeline({ paused: true });
-        tl.fromTo(card.querySelector(".project-visual"), { clipPath: "inset(100% 0% 0% 0%)" }, { clipPath: "inset(0% 0% 0% 0%)", duration: 1.35, ease: "expo.inOut" })
-          .from(card.querySelector(".art"), { scale: 1.22, duration: 1.8, ease: "expo.out" }, 0.25);
-        const draws = card.querySelectorAll("[data-draw]");
-        if (draws.length) tl.fromTo(draws, { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 1.4, stagger: 0.04, ease: "power2.inOut" }, 0.7);
-        const pops = card.querySelectorAll("[data-pop]");
-        if (pops.length) tl.from(pops, { scale: 0, transformOrigin: "50% 50%", duration: 0.7, stagger: 0.035, ease: "back.out(2.2)" }, 0.85);
-        const grows = card.querySelectorAll("[data-grow]");
-        if (grows.length) tl.from(grows, { scaleX: 0, transformOrigin: "0% 50%", duration: 1.2, ease: "expo.out" }, 0.9);
-        tl.from(card.querySelectorAll(".project-info > *, .project-source"), { autoAlpha: 0, y: 14, duration: 0.9, stagger: 0.05, ease: "power3.out" }, 0.55);
-        /* Reveal each card once, even when scrolling back or moving the pointer over it. */
-        ScrollTrigger.create({ trigger: card, start: "top 84%", onEnter: () => tl.play(), onEnterBack: () => tl.play() });
-      });
-
-    }, node);
-
-    document.fonts?.ready.then(() => ScrollTrigger.refresh());
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setMenu(false); };
     window.addEventListener("keydown", onKey);
-
     return () => {
+      cancelled = true;
+      window.removeEventListener("scroll", start);
       window.removeEventListener("keydown", onKey);
-      splits.forEach((s) => s.revert());
-      ctx.revert();
-      if (tick) gsap.ticker.remove(tick);
-      lenis?.destroy();
+      dispose?.();
       lenisRef.current = null;
     };
   }, []);
@@ -227,14 +116,14 @@ export default function SiteExperience() {
   }, [menu]);
 
   const close = () => setMenu(false);
-  const navStyle = (i: number) => ({ "--i": i } as CSSProperties);
+  const stagger = (i: number) => ({ "--i": i } as CSSProperties);
 
   return <div ref={root} className="site-shell">
     <div className="loader" aria-hidden="true">
       <div className="loader-panel" />
       <div className="loader-word">
-        {Array.from("02/ONE.").map((ch, i) => <span key={i} className={`loader-letter${ch === "/" ? " slash" : ""}`}>{ch}</span>)}
-        <span className="loader-work">{Array.from("work").map((ch, i) => <span key={i} className="loader-letter">{ch}</span>)}</span>
+        {Array.from("02/ONE.").map((ch, i) => <span key={i} style={stagger(i)} className={`loader-letter${ch === "/" ? " slash" : ""}`}>{ch}</span>)}
+        <span className="loader-work">{Array.from("work").map((ch, i) => <span key={i} style={stagger(i + 7)} className="loader-letter">{ch}</span>)}</span>
       </div>
     </div>
     <a className="skip-link" href="#main">Skip to content</a>
@@ -243,14 +132,14 @@ export default function SiteExperience() {
         <a className="brand" href="#top" aria-label="02/ONE home" onClick={close}><span>02</span><span className="brand-slash">/</span><span>ONE</span></a>
         <button className="mobile-menu-button" onClick={() => setMenu(!menu)} aria-label={menu ? "Close menu" : "Open menu"} aria-expanded={menu} aria-controls="main-nav">{menu ? <X size={22} strokeWidth={1.6} /> : <Menu size={22} strokeWidth={1.6} />}</button>
         <nav id="main-nav" className={menu ? "main-nav is-open" : "main-nav"} aria-label="Main navigation">
-          <a href="#work" onClick={close} style={navStyle(0)}>Selected work</a><a href="#principle" onClick={close} style={navStyle(1)}>The principle</a><a href="#about" onClick={close} style={navStyle(2)}>About</a><a className="nav-contact" href="#contact" onClick={close} style={navStyle(3)}>Let&apos;s talk <ArrowUpRight size={15} /></a>
+          <a href="#work" onClick={close} style={stagger(0)}>Selected work</a><a href="#principle" onClick={close} style={stagger(1)}>The principle</a><a href="#about" onClick={close} style={stagger(2)}>About</a><a className="nav-contact" href="#contact" onClick={close} style={stagger(3)}>Let&apos;s talk <ArrowUpRight size={15} /></a>
         </nav>
       </div>
     </header>
 
     <main id="main">
       <section id="top" className="hero" data-theme="light">
-        <div className="hero-bg" aria-hidden="true"><div className="hero-scene-wrap"><HeroScene reduced={reduced} /></div><div className="hero-fade" /></div>
+        <div className="hero-bg" aria-hidden="true"><div className="hero-scene-wrap"><HeroScene /></div><div className="hero-fade" /></div>
         <div className="container hero-inner">
           <div className="hero-main">
             <div className="hero-kicker" data-intro><span className="status-pip" /> Applied AI for data-driven decisions</div>
@@ -281,7 +170,7 @@ export default function SiteExperience() {
         <div ref={story} className="story">
           <div className="story-stage">
             <div className="stage-grid" aria-hidden="true" />
-            <div className="scene-canvas" aria-hidden="true"><ZeroOneScene mode="story" progress={progress} reduced={reduced} /></div>
+            <div className="scene-canvas" aria-hidden="true">{storyReady && <ZeroOneScene mode="story" progress={progress} reduced={reduced} />}</div>
             <div className="container stage-hud">
               <div className="scene-bottomline"><span>0 <i>→</i> DECONSTRUCT / STRUCTURE <i>→</i> 1</span><span>SCROLL TO MORPH</span></div>
               <div className="scene-corner scene-corner-tl" /><div className="scene-corner scene-corner-br" />

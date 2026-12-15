@@ -37,7 +37,7 @@
 }
 @media (min-width: 1024px) { :root { --t-label: 12px; --header-h: 80px; } }
 
-/* Theme sets (keep in sync with THEMES in site-experience.tsx). With motion, GSAP tweens these on
+/* Theme sets (keep in sync with THEMES in scroll-motion.ts). With motion, GSAP tweens these on
    .site-shell once; without it, each section carries its own set. */
 .site-shell,
 .site-shell:not(.flip-ready) [data-theme="light"] {
@@ -134,38 +134,79 @@ html.menu-open .site-header::before { opacity: 0; }
   .main-nav.is-open > a { opacity: 1; transform: none; transition-delay: calc(var(--i) * 70ms + 180ms); }
 }
 
-/* Hero intro: hidden before first paint only when JS + motion are available (see layout boot script). */
-html.motion .site-header, html.motion .hero [data-intro], html.motion .hero-title, html.motion .hero-bg { visibility: hidden; }
-
 /* =========================================== loader =========================================== */
-/* Shown only when JS and motion are available (html.motion before first paint, .is-running after). */
-.loader { position: fixed; inset: 0; z-index: 100; display: none; }
-html.motion .loader, .loader.is-running { display: block; }
-html.is-loading { overflow: hidden; }
+.loader { position: fixed; inset: 0; z-index: 100; display: none; visibility: hidden; }
 .loader-panel { position: absolute; inset: 0; background: var(--paper); transform-origin: top; }
 .loader-word {
-  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  position: absolute; inset: 0; width: max-content; height: max-content; margin: auto; display: flex; align-items: center; justify-content: center;
   font-size: min(calc((100vw - 2 * var(--gutter)) / 9.4), 22vh); font-weight: 700; font-stretch: 112%; letter-spacing: 0.06em; line-height: 1; color: var(--ink);
   user-select: none;
 }
-.loader-letter { display: inline-block; opacity: 0; filter: blur(36px); transform: translateY(48px); will-change: opacity, filter, transform; }
+.loader-letter { display: inline-block; }
 .loader-word .slash { color: var(--signal); }
 .loader-work { position: relative; display: inline-flex; isolation: isolate; }
 .loader-work::before {
-  content: ""; position: absolute; inset: -0.04em 0 -0.06em; z-index: -1; background: var(--signal);
-  transform: scaleX(var(--highlight, 0)); transform-origin: left;
+  content: ""; position: absolute; inset: -0.04em 0 -0.06em; z-index: -1; background: #b86a00; /* the light theme's --accent, which is scoped to .site-shell */
+  transform: scaleX(0); transform-origin: left;
 }
+
+/* Start with the server-rendered letters. The paper and the scroll lock expire
+   on the CSS clock, even if scripts are still loading. */
+html.motion { animation: hold-scroll 1.31s; }
+html.motion .loader { display: block; animation: show-loader 1.8s; }
+html.motion .loader-letter { animation: focus-text 400ms calc(var(--i) * 20ms) var(--ease-out) backwards; }
+html.motion .loader-work::before { animation: highlight-work 300ms 625ms cubic-bezier(.65, 0, .35, 1) forwards; }
+html.motion .loader-word {
+  --rise: 48px; --blur: 36px;
+  animation: fade-word 265ms 1.115s cubic-bezier(.32, 0, .67, 0) forwards;
+}
+html.motion .loader-panel { animation: lift-paper 560ms 1.21s cubic-bezier(.87, 0, .13, 1) forwards; }
+html.motion .hero-bg { animation: fade-field 790ms 1.245s cubic-bezier(.33, 1, .68, 1) backwards; }
+html.motion .hero-line-inner { animation: focus-text 720ms 1.67s var(--ease-out) backwards; }
+html.motion .hero-line-two .hero-line-inner { animation-delay: 1.75s; }
+html.motion .hero [data-intro] {
+  --rise: 20px; --blur: 16px;
+  animation: focus-text 590ms 1.835s var(--ease-out) backwards;
+}
+html.motion .hero .hero-copy { animation-delay: 1.88s; }
+html.motion .hero .hero-actions { animation-delay: 1.925s; }
+html.motion .hero .hero-footer { animation-delay: 1.97s; }
+html.motion .site-header { animation: enter-header 590ms 1.87s var(--ease-out) backwards; }
+html.motion .hero-underline { animation: draw-underline 655ms 2s cubic-bezier(.87, 0, .13, 1) backwards; }
+
+@keyframes hold-scroll { from, to { overflow: hidden; } }
+@keyframes show-loader { from, to { visibility: visible; } }
+@keyframes highlight-work { to { transform: scaleX(1); } }
+@keyframes fade-word { to { opacity: 0; filter: blur(24px); } }
+@keyframes lift-paper { to { transform: scaleY(0); } }
+@keyframes fade-field { from { opacity: 0; } }
+@keyframes focus-text {
+  from { visibility: hidden; opacity: 0; filter: blur(var(--blur, 24px)); transform: translateY(var(--rise, 32px)); }
+}
+@keyframes enter-header { from { visibility: hidden; opacity: 0; translate: 0 -12px; } }
+@keyframes draw-underline { from { transform: scaleX(0); } }
 
 /* ============================================ hero ============================================ */
 .hero { position: relative; min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; padding-top: var(--header-h); isolation: isolate; }
 /* Two columns, as in the earlier static site: the statement on the left, the figure and what we build on the right. */
 /* The field fills the hero; the page's own paper rises over its lower half, softening as it comes. */
 .hero-bg { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
-.hero-bg { background: #e7e5df; }
-.hero-scene-wrap { position: absolute; inset: 0; }
-.hero-scene { position: absolute; inset: 0; opacity: 0; transition: opacity 1.2s var(--ease-out); }
+.hero-bg { background: #e7e5df; container: field / size; }
+/* Lossless captures of the opening WebGL frame. Match Rig's vertical field of
+   view, camera distances and horizontal offset as the canvas changes shape. */
+.hero-scene-wrap { position: absolute; inset: 0; background: 67% center / auto 100% no-repeat; }
+@container field (aspect-ratio < 9/10) {
+  .hero-scene-wrap { background-image: url("./hero-portrait.webp"); background-position: center; }
+}
+@container field (9/10 <= aspect-ratio < 7/5) {
+  .hero-scene-wrap { background-image: url("./hero-medium.webp"); }
+}
+@container field (7/5 <= aspect-ratio <= 3/1) {
+  .hero-scene-wrap { background-image: url("./hero-wide.webp"); }
+}
+.hero-scene { position: absolute; inset: 0; opacity: 0; transition: opacity 300ms var(--ease-out); }
 .hero-scene[data-ready] { opacity: 1; }
-.hero-scene canvas { display: block; }
+.hero-scene canvas { display: block; width: 100%; height: 100%; }
 .hero-fade {
   position: absolute; inset: auto 0 0 0; height: 66%;
   background: linear-gradient(to top, var(--bg) 0%, color-mix(in srgb, var(--bg) 92%, transparent) 14%, color-mix(in srgb, var(--bg) 60%, transparent) 31%, transparent 52%);
